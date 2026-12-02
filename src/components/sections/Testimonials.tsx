@@ -2,6 +2,7 @@ import { Quote, Info } from 'lucide-react';
 import { testimonials } from '@/data/content';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Reveal } from '../ui/Reveal';
+import { TiltCard } from '../fx/TiltCard';
 
 export function Testimonials() {
   return (
@@ -10,7 +11,7 @@ export function Testimonials() {
         <Reveal>
           <SectionHeading
             eyebrow="Sample stories"
-            title={<>What teams could achieve</>}
+            title="What teams could achieve"
             description="The testimonials below are clearly marked sample content for design purposes — not verified customer feedback. Real stories will replace them as they become available."
           />
         </Reveal>
@@ -18,6 +19,7 @@ export function Testimonials() {
         <div className="mt-14 grid gap-6 md:grid-cols-3">
           {testimonials.map((t, i) => (
             <Reveal key={t.name} delay={i * 0.1} className="h-full">
+              <TiltCard max={6} className="h-full">
               <figure className="relative flex h-full flex-col rounded-2xl border border-ink-200/80 dark:border-ink-700/80 bg-white dark:bg-ink-900 p-7 shadow-soft hover:shadow-lift transition-all duration-300">
                 <Quote className="h-7 w-7 text-brand-300 dark:text-brand-700" />
                 <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
@@ -36,6 +38,7 @@ export function Testimonials() {
                   <Info className="h-3 w-3" /> Sample
                 </span>
               </figure>
+              </TiltCard>
             </Reveal>
           ))}
         </div>

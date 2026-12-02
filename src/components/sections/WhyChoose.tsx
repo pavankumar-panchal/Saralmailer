@@ -13,7 +13,7 @@ export function WhyChoose() {
               <SectionHeading
                 align="left"
                 eyebrow="Why SaralMailer"
-                title={<>Built for teams that live by their deliverability</>}
+                title="Built for teams that live by their deliverability"
                 description="Every part of the platform is designed around one goal: making sure your emails reach real people."
               />
               <div className="mt-8 overflow-hidden rounded-2xl border border-ink-200/80 dark:border-ink-700/80 shadow-soft">

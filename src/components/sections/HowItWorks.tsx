@@ -33,7 +33,7 @@ export function HowItWorks() {
         <Reveal>
           <SectionHeading
             eyebrow="How it works"
-            title={<>From messy list to clean list in four steps</>}
+            title="From messy list to clean list in four steps"
           />
         </Reveal>
 
@@ -47,6 +47,10 @@ export function HowItWorks() {
             transition={{ duration: 1.4, ease: 'easeInOut' }}
             className="absolute left-0 right-0 top-7 hidden lg:block h-0.5 origin-left bg-gradient-to-r from-brand-500 via-accent-500 to-brand-500 opacity-40"
           />
+          {/* light pulse travelling along the line */}
+          <div aria-hidden className="absolute left-0 right-0 top-[27px] hidden lg:block h-1 overflow-hidden">
+            <div className="animate-beam-x absolute h-full w-[15%] rounded-full bg-gradient-to-r from-transparent via-accent-400 to-transparent blur-[1px]" />
+          </div>
 
           <ol className="grid gap-10 lg:grid-cols-4 lg:gap-6">
             {steps.map((s, i) => (

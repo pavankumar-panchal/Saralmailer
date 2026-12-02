@@ -2,6 +2,10 @@ import { motion } from 'framer-motion';
 import { ArrowRight, CreditCard, Gauge, ShieldCheck, Code2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { HeroDashboard } from './HeroDashboard';
+import { Aurora } from '../fx/Aurora';
+import { BlurText } from '../fx/BlurText';
+import { Magnet } from '../fx/Magnet';
+import { TiltCard } from '../fx/TiltCard';
 
 const trustItems = [
   { icon: CreditCard, label: 'No Credit Card Required' },
@@ -13,9 +17,9 @@ const trustItems = [
 export function Hero() {
   return (
     <section id="home" className="relative overflow-hidden pt-32 pb-16 lg:pt-40 lg:pb-24">
-      {/* background */}
+      {/* background: WebGL aurora + masked grid + bottom fade into the next section */}
+      <Aurora className="h-[70%] opacity-90 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]" />
       <div aria-hidden className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
-      <div aria-hidden className="absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-gradient-brand-soft blur-3xl opacity-70 dark:opacity-30" />
 
       <div className="section-shell relative">
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-10">
@@ -26,24 +30,29 @@ export function Hero() {
               transition={{ duration: 0.6 }}
               className="mb-6 inline-flex items-center gap-2 rounded-full border border-ink-200 dark:border-ink-700 bg-white/70 dark:bg-ink-900/70 backdrop-blur px-4 py-1.5 text-xs font-semibold text-ink-600 dark:text-ink-300 shadow-soft"
             >
-              <span className="h-2 w-2 rounded-full bg-success-500 animate-pulse-soft" />
-              Intelligent email verification, built for deliverability
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success-500" />
+              </span>
+              <span className="shiny-text shiny-text-light">Intelligent email verification, built for deliverability</span>
             </motion.div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.1 }}
-              className="text-4xl/[1.1] sm:text-5xl/[1.1] lg:text-[3.4rem]/[1.1] font-extrabold tracking-tight text-ink-900 dark:text-white"
-            >
-              Clean Your Email Lists.{' '}
-              <span className="text-gradient">Protect Your Sender Reputation.</span>
-            </motion.h1>
+            <BlurText
+              as="h1"
+              immediate
+              delay={0.1}
+              stagger={0.07}
+              className="text-4xl/[1.1] sm:text-5xl/[1.1] lg:text-[3.6rem]/[1.06] font-extrabold tracking-[-0.035em] text-ink-900 dark:text-white"
+              text={[
+                { text: 'Clean Your Email Lists. ' },
+                { text: 'Protect Your Sender Reputation.', className: 'text-gradient-flow pb-1' },
+              ]}
+            />
 
             <motion.p
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
+              initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.8, delay: 0.55 }}
               className="mt-6 text-lg leading-relaxed text-ink-500 dark:text-ink-400"
             >
               Verify email addresses with intelligent validation technology. Reduce bounces, improve
@@ -53,22 +62,26 @@ export function Hero() {
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.3 }}
+              transition={{ duration: 0.7, delay: 0.7 }}
               className="mt-8 flex flex-col sm:flex-row gap-3"
             >
-              <Button href="#pricing" size="lg" className="group">
-                Start Free – 100 Verifications Daily
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-              </Button>
-              <Button href="#developers" size="lg" variant="secondary">
-                Explore API
-              </Button>
+              <Magnet>
+                <Button href="#pricing" size="lg" className="group w-full sm:w-auto">
+                  Start Free – 100 Verifications Daily
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                </Button>
+              </Magnet>
+              <Magnet strength={6}>
+                <Button href="#developers" size="lg" variant="secondary" className="w-full sm:w-auto">
+                  Explore API
+                </Button>
+              </Magnet>
             </motion.div>
 
             <motion.ul
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.5 }}
+              transition={{ duration: 0.8, delay: 0.9 }}
               className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4"
             >
               {trustItems.map((t) => (
@@ -81,7 +94,9 @@ export function Hero() {
           </div>
 
           <div className="lg:pl-6">
-            <HeroDashboard />
+            <TiltCard max={5}>
+              <HeroDashboard />
+            </TiltCard>
           </div>
         </div>
       </div>

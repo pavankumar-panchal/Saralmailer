@@ -49,7 +49,8 @@
 /* thin scrollbars inside code panels */
 .scrollbar-thin::-webkit-scrollbar { height: 8px; width: 8px; }
 .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
-.scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,.3); border-radius: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,.3); border-radius: 8px; border: 0; }
+.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.5); border: 0; }
 
 /* honour the OS "reduce motion" setting: no floating, pulsing or marquee loops */
 @media (prefers-reduced-motion: reduce) {
@@ -58,5 +59,145 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────────────── React Bits–style effects ───────────────── */
+
+/* Spotlight grid: fill glow + border that lights up near the cursor (see fx/Spotlight.tsx) */
+.spotlight-card {
+  position: relative;
+  isolation: isolate;
+  --spot: 49 134 252; /* brand-500 */
+}
+.dark .spotlight-card { --spot: 139 92 246; } /* accent-500 */
+.spotlight-fill,
+.spotlight-border {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.spotlight-fill {
+  background: radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--spot) / 0.09), transparent 45%);
+}
+.spotlight-border {
+  inset: -1px;
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--spot) / 0.85), transparent 45%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spotlight-grid:hover .spotlight-border { opacity: 1; }
+.spotlight-card:hover .spotlight-fill { opacity: 1; }
+
+/* Rotating light beam around a card's border (Pro plan, final CTA) */
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.border-beam { position: relative; isolation: isolate; }
+.border-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--beam-angle), transparent 0 55%, #3186fc 72%, #a78bfa 84%, #22d3ee 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beam-spin 4.5s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+
+/* Shiny sweep across text */
+.shiny-text {
+  background: linear-gradient(110deg, currentColor 35%, rgb(255 255 255 / 0.95) 50%, currentColor 65%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shine 3.2s linear infinite;
+}
+.shiny-text-light {
+  background-image: linear-gradient(110deg, currentColor 35%, #1a68f5 50%, currentColor 65%);
+}
+.dark .shiny-text-light {
+  background-image: linear-gradient(110deg, currentColor 35%, #fff 50%, currentColor 65%);
+}
+@keyframes shine { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+
+/* Flowing gradient text (animated background-position) */
+.text-gradient-flow {
+  background-image: linear-gradient(90deg, #1a68f5, #8b5cf6, #06b6d4, #8b5cf6, #1a68f5);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradient-flow 7s linear infinite;
+}
+.dark .text-gradient-flow {
+  background-image: linear-gradient(90deg, #58a8ff, #a78bfa, #67e8f9, #a78bfa, #58a8ff);
+}
+@keyframes gradient-flow { to { background-position: -200% 0; } }
+
+/* Light pulse travelling along a line */
+@keyframes beam-x { from { left: -15%; } to { left: 100%; } }
+.animate-beam-x { animation: beam-x 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+
+/* Film grain: subtle texture that makes flat gradients feel premium */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark .grain::after { opacity: 0.05; }
+
+/* ───────────────── Page scrollbar (matches the theme) ─────────────────
+   Chromium/Safari get a gradient pill via ::-webkit-scrollbar. Firefox only supports
+   colours, so the standard properties are scoped to it: in Chrome 121+ setting
+   scrollbar-color would silently disable the ::-webkit-scrollbar styling. */
+:root {
+  --sb-track: #f8fafc;              /* ink-50 */
+  --sb-thumb-a: #58a8ff;            /* brand-400 */
+  --sb-thumb-b: #8b5cf6;            /* accent-500 */
+  --sb-firefox: #8b5cf6;
+}
+.dark {
+  --sb-track: #020617;              /* ink-950 */
+  --sb-thumb-a: #1a68f5;            /* brand-600 */
+  --sb-thumb-b: #7c3aed;            /* accent-600 */
+  --sb-firefox: #7c3aed;
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--sb-track); }
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  /* transparent border + padding-box clip = a slim pill floating in the track */
+  border: 3px solid transparent;
+  background: linear-gradient(180deg, var(--sb-thumb-a), var(--sb-thumb-b)) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: linear-gradient(180deg, var(--sb-thumb-b), var(--sb-thumb-a)) padding-box;
+}
+::-webkit-scrollbar-corner { background: var(--sb-track); }
+::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-firefox) var(--sb-track);
   }
 }

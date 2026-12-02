@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { BookOpen, KeyRound, BarChart3, Workflow, Copy, Check } from 'lucide-react';
 import { Reveal } from '../ui/Reveal';
+import { DotGrid } from '../fx/DotGrid';
+import { DecryptedText } from '../fx/DecryptedText';
 
 type Token = { text: string; cls?: string };
 
@@ -73,7 +75,7 @@ export function Developers() {
 
   return (
     <section id="developers" className="relative overflow-hidden bg-ink-950 py-20 lg:py-28 dark:border-y dark:border-ink-800">
-      <div aria-hidden className="absolute inset-0 bg-grid-on-dark opacity-60 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,black,transparent)]" />
+      <DotGrid className="[mask-image:radial-gradient(ellipse_75%_70%_at_50%_45%,black,transparent)]" />
       <div aria-hidden className="absolute -top-32 right-0 h-[420px] w-[620px] rounded-full bg-accent-900/40 blur-3xl" />
 
       <div className="section-shell relative">
@@ -84,7 +86,7 @@ export function Developers() {
                 For developers
               </span>
               <h2 className="mt-5 text-3xl/[1.2] sm:text-4xl/[1.15] lg:text-[2.75rem]/[1.15] font-bold tracking-tight text-white">
-                Built for Developers. <span className="text-gradient">Ready for Scale.</span>
+                Built for Developers. <DecryptedText text="Ready for Scale." className="text-gradient-flow" />
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-ink-400">
                 One endpoint, predictable JSON and clear status values. Verify addresses in real time
@@ -168,7 +170,7 @@ export function Developers() {
                   {tab === 'keys' && (
                     <div className="space-y-3 text-sm">
                       <div className="flex items-center justify-between rounded-xl border border-ink-700 px-4 py-3">
-                        <span className="font-mono text-xs text-ink-200">sk-live-•••• •••• •••• 4f2a</span>
+                        <DecryptedText text="sk-live-•••• •••• •••• 4f2a" className="font-mono text-xs text-ink-200" />
                         <span className="rounded-full bg-success-900/60 border border-success-700 px-2.5 py-0.5 text-xs font-semibold text-success-300">Active</span>
                       </div>
                       <div className="flex items-center justify-between rounded-xl border border-ink-700 px-4 py-3">

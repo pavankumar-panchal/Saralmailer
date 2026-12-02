@@ -230,7 +230,7 @@ export function HeroDashboard() {
 
       {/* floating badges */}
       <motion.div
-        className="absolute left-4 sm:left-8 -bottom-12 hidden sm:block"
+        className="absolute left-4 sm:left-8 -bottom-16 hidden sm:block"
         animate={{ y: [0, -12, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
       >

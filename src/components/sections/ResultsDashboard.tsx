@@ -60,7 +60,7 @@ export function ResultsDashboard() {
         <Reveal>
           <SectionHeading
             eyebrow="Results dashboard"
-            title={<>See your list health at a glance</>}
+            title="See your list health at a glance"
             description="A premium verification dashboard with distribution charts, activity history and one-click clean-list exports. All values shown are illustrative sample data."
           />
         </Reveal>

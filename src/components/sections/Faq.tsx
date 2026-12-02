@@ -14,7 +14,7 @@ export function Faq() {
         <Reveal>
           <SectionHeading
             eyebrow="FAQ"
-            title={<>Frequently asked questions</>}
+            title="Frequently asked questions"
             description="Everything you need to know about email verification and how SaralMailer fits into your workflow."
           />
         </Reveal>

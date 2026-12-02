@@ -1,12 +1,17 @@
 import { type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { BlurText } from '../fx/BlurText';
 
 type SectionHeadingProps = {
   eyebrow?: string;
+  /** Plain strings get a word-by-word blur-in; pass a node for custom markup. */
   title: ReactNode;
   description?: string;
   align?: 'center' | 'left';
 };
+
+const titleCls =
+  'text-3xl/[1.2] sm:text-4xl/[1.15] lg:text-[2.75rem]/[1.12] font-bold tracking-[-0.03em] text-ink-900 dark:text-white';
 
 export function SectionHeading({ eyebrow, title, description, align = 'center' }: SectionHeadingProps) {
   const alignment = align === 'center' ? 'text-center mx-auto items-center' : 'text-left items-start';
@@ -17,9 +22,11 @@ export function SectionHeading({ eyebrow, title, description, align = 'center' }
           {eyebrow}
         </span>
       )}
-      <h2 className="text-3xl/[1.2] sm:text-4xl/[1.15] lg:text-[2.75rem]/[1.15] font-bold tracking-tight text-ink-900 dark:text-white">
-        {title}
-      </h2>
+      {typeof title === 'string' ? (
+        <BlurText as="h2" text={title} stagger={0.05} className={titleCls} />
+      ) : (
+        <h2 className={titleCls}>{title}</h2>
+      )}
       {description && (
         <p className="text-base sm:text-lg leading-relaxed text-ink-500 dark:text-ink-400">{description}</p>
       )}

@@ -21,7 +21,7 @@ export function Pricing() {
         <Reveal>
           <SectionHeading
             eyebrow="Pricing"
-            title={<>Simple plans that scale with your list</>}
+            title="Simple plans that scale with your list"
             description="Start free with 100 verifications a day. Upgrade when your volume grows. Paid prices shown are illustrative design placeholders, not confirmed official prices."
           />
         </Reveal>
@@ -67,12 +67,12 @@ export function Pricing() {
                 <div
                   className={`relative flex h-full flex-col rounded-3xl p-6 transition-all duration-300 ${
                     plan.highlighted
-                      ? 'border-2 border-brand-500 bg-white dark:bg-ink-900 shadow-glow xl:-translate-y-3'
+                      ? 'border-beam border border-brand-500/30 bg-white dark:bg-ink-900 shadow-glow xl:-translate-y-3'
                       : 'border border-ink-200/80 dark:border-ink-700/80 bg-white dark:bg-ink-900 shadow-soft hover:shadow-lift hover:-translate-y-1'
                   }`}
                 >
                   {plan.badge && (
-                    <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-brand-600 to-accent-600 px-4 py-1 text-xs font-bold text-white shadow-glow">
+                    <span className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-brand-600 to-accent-600 px-4 py-1 text-xs font-bold text-white shadow-glow">
                       <Sparkles className="h-3 w-3" />
                       {plan.badge}
                     </span>
@@ -82,7 +82,15 @@ export function Pricing() {
                   <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{plan.tagline}</p>
 
                   <div className="mt-5 flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold tracking-tight text-ink-900 dark:text-white">{amount}</span>
+                    <motion.span
+                      key={amount}
+                      initial={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+                      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                      transition={{ duration: 0.35 }}
+                      className="text-4xl font-extrabold tracking-tight tabular-nums text-ink-900 dark:text-white"
+                    >
+                      {amount}
+                    </motion.span>
                     {suffix && <span className="text-sm text-ink-500 dark:text-ink-400">{suffix}</span>}
                   </div>
                   {plan.note && <p className="mt-1 text-[11px] italic text-ink-500 dark:text-ink-400">{plan.note}</p>}

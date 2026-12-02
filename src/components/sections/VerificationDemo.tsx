@@ -127,7 +127,7 @@ export function VerificationDemo() {
         <Reveal>
           <SectionHeading
             eyebrow="Interactive demo"
-            title={<>Experience Intelligent Email Verification</>}
+            title="Experience Intelligent Email Verification"
             description="Enter an address and run a sample verification. Each check below uses clearly labeled demonstration data — it is not connected to a live verification engine."
           />
         </Reveal>
