@@ -2,7 +2,7 @@ import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
-import { ChecksMarquee } from './components/sections/ChecksMarquee';
+import { VerificationPipeline } from './components/sections/VerificationPipeline';
 import { VerificationDemo } from './components/sections/VerificationDemo';
 import { Features } from './components/sections/Features';
 import { HowItWorks } from './components/sections/HowItWorks';
@@ -41,7 +41,7 @@ function App() {
         <Navbar dark={dark} onToggleTheme={toggle} />
         <main>
           <Hero />
-          <ChecksMarquee />
+          <VerificationPipeline />
           <VerificationDemo />
           <Features />
           <HowItWorks />
