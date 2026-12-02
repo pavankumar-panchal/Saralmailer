@@ -4,6 +4,7 @@ import { Menu, X, ChevronDown } from 'lucide-react';
 import { Logo } from './Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
+import { site, signupHref } from '@/config/site';
 
 export type NavItem = {
   label: string;
@@ -17,6 +18,7 @@ const navItems: NavItem[] = [
     label: 'Features',
     href: '#features',
     children: [
+      { label: 'Live Demo', description: 'Watch an address run through every check', href: '#demo' },
       { label: 'Verification Suite', description: 'Single, bulk and real-time email checks', href: '#features' },
       { label: 'Results Dashboard', description: 'Charts, analytics and clean-list exports', href: '#dashboard' },
       { label: 'How It Works', description: 'From upload to clean list in four steps', href: '#how-it-works' },
@@ -39,7 +41,6 @@ const navItems: NavItem[] = [
     children: [
       { label: 'FAQ', description: 'Answers to common questions', href: '#faq' },
       { label: 'API Docs', description: 'Endpoints, keys and examples', href: '#developers' },
-      { label: 'Help Center', description: 'Guides and getting started', href: '#faq' },
     ],
   },
 ];
@@ -138,9 +139,14 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
 
         <div className="hidden lg:flex items-center gap-2">
           <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-          <Button variant="ghost" size="sm" href="#pricing">Login</Button>
-          <Button variant="primary" size="sm" href="#pricing">Sign Up Free</Button>
-          <Button variant="dark" size="sm" href="#pricing">Start Free</Button>
+          {site.loginUrl && (
+            <Button variant="ghost" size="sm" href={site.loginUrl}>
+              Login
+            </Button>
+          )}
+          <Button variant="primary" size="sm" href={signupHref()}>
+            Start Free
+          </Button>
         </div>
 
         <button
@@ -190,8 +196,14 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
               ))}
               <div className="mt-3 flex items-center gap-2 border-t border-ink-200 dark:border-ink-800 pt-4">
                 <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-                <Button variant="secondary" size="sm" href="#pricing" className="flex-1">Login</Button>
-                <Button variant="primary" size="sm" href="#pricing" className="flex-1">Start Free</Button>
+                {site.loginUrl && (
+                  <Button variant="secondary" size="sm" href={site.loginUrl} className="flex-1">
+                    Login
+                  </Button>
+                )}
+                <Button variant="primary" size="sm" href={signupHref()} className="flex-1" onClick={() => setMobileOpen(false)}>
+                  Start Free
+                </Button>
               </div>
             </div>
           </motion.div>

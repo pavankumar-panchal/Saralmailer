@@ -24,6 +24,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # quality gate: a lint or type error blocks the deploy
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm run build
         env:
           VITE_BASE: /Saralmailer/

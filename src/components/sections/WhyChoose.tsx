@@ -48,7 +48,7 @@ export function WhyChoose() {
               <div className="relative rounded-3xl border border-ink-200/80 dark:border-ink-700/80 bg-white dark:bg-ink-900 p-8 shadow-lift">
                 <div className="grid grid-cols-2 gap-4">
                   {[
-                    { stat: '4', label: 'layered checks per address' },
+                    { stat: '6', label: 'layered checks per address' },
                     { stat: '4', label: 'clear status labels — no guesswork' },
                     { stat: '1', label: 'clean CSV out of every job' },
                     { stat: '0', label: 'credit card needed to start' },

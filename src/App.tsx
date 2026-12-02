@@ -3,7 +3,6 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
 import { VerificationPipeline } from './components/sections/VerificationPipeline';
-import { VerificationDemo } from './components/sections/VerificationDemo';
 import { Features } from './components/sections/Features';
 import { HowItWorks } from './components/sections/HowItWorks';
 import { ResultsDashboard } from './components/sections/ResultsDashboard';
@@ -16,6 +15,7 @@ import { Faq } from './components/sections/Faq';
 import { FinalCta } from './components/sections/FinalCta';
 import { ClickSpark } from './components/fx/ClickSpark';
 import { useTheme } from './hooks/useTheme';
+import { SectionBoundary } from './components/ui/SectionBoundary';
 
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
@@ -37,22 +37,47 @@ function App() {
     <MotionConfig reducedMotion="user">
       <div className="grain min-h-screen bg-white dark:bg-ink-950">
         <ScrollProgress />
-        <ClickSpark />
+        <SectionBoundary name="ClickSpark">
+          <ClickSpark />
+        </SectionBoundary>
         <Navbar dark={dark} onToggleTheme={toggle} />
         <main>
-          <Hero />
-          <VerificationPipeline />
-          <VerificationDemo />
-          <Features />
-          <HowItWorks />
-          <ResultsDashboard />
-          <Pricing />
-          <WhyChoose />
-          <Developers />
-          <UseCases />
-          <Testimonials />
-          <Faq />
-          <FinalCta />
+          <SectionBoundary name="Hero">
+            <Hero />
+          </SectionBoundary>
+          <SectionBoundary name="VerificationPipeline">
+            <VerificationPipeline />
+          </SectionBoundary>
+          <SectionBoundary name="Features">
+            <Features />
+          </SectionBoundary>
+          <SectionBoundary name="HowItWorks">
+            <HowItWorks />
+          </SectionBoundary>
+          <SectionBoundary name="ResultsDashboard">
+            <ResultsDashboard />
+          </SectionBoundary>
+          <SectionBoundary name="Pricing">
+            <Pricing />
+          </SectionBoundary>
+          <SectionBoundary name="WhyChoose">
+            <WhyChoose />
+          </SectionBoundary>
+          <SectionBoundary name="Developers">
+            <Developers />
+          </SectionBoundary>
+          <SectionBoundary name="UseCases">
+            <UseCases />
+          </SectionBoundary>
+          <SectionBoundary name="Testimonials">
+            <Testimonials />
+          </SectionBoundary>
+          <SectionBoundary name="Faq">
+            <Faq />
+          </SectionBoundary>
+          <SectionBoundary name="FinalCta">
+            <FinalCta />
+          </SectionBoundary>
         </main>
         <Footer />
       </div>

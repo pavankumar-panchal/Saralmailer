@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Download, Activity, CircleDot } from 'lucide-react';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Reveal } from '../ui/Reveal';
 import { useCountUp } from '@/hooks/useCountUp';
+
+const StatusDonut = lazy(() => import('./StatusDonut'));
 
 const data = [
   { name: 'Valid', value: 42500, color: '#10b981' },
@@ -18,6 +19,29 @@ const activity = [
   { email: 'crm-sync-leads.csv', detail: '8,200 rows · 2 risky domains flagged', time: '3 hrs ago', tone: 'text-warning-600 dark:text-warning-400' },
   { email: 'webinar-signups.csv', detail: '6,800 rows · 430 disposable removed', time: 'Yesterday', tone: 'text-danger-600 dark:text-danger-400' },
 ];
+
+/** Builds the sample report as CSV in the browser and hands it to the visitor as a download. */
+function downloadSampleReport() {
+  const total = data.reduce((n, d) => n + d.value, 0);
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [
+    ['SaralMailer sample list-health report (illustrative data)'],
+    [],
+    ['Status', 'Count', 'Share'],
+    ...data.map((d) => [d.name, d.value, `${((d.value / total) * 100).toFixed(1)}%`]),
+    ['Total', total, '100%'],
+    [],
+    ['Recent job', 'Summary', 'When'],
+    ...activity.map((a) => [a.email, a.detail, a.time]),
+  ];
+  const csv = rows.map((r) => r.map(esc).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'saralmailer-sample-report.csv' });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
 function AnimatedTotal() {
   const { value, ref } = useCountUp(50000, 2000);
@@ -73,9 +97,13 @@ export function ResultsDashboard() {
                 <h3 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-400">Verification overview</h3>
                 <p className="text-xs text-ink-500 dark:text-ink-400 mt-0.5">Sample dataset — list-health-report.csv</p>
               </div>
-              <button className="inline-flex items-center gap-2 rounded-xl bg-ink-900 dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-ink-900 hover:opacity-90 active:scale-[0.98] transition">
+              <button
+                type="button"
+                onClick={downloadSampleReport}
+                className="inline-flex items-center gap-2 rounded-xl bg-ink-900 dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-ink-900 hover:opacity-90 active:scale-[0.98] transition"
+              >
                 <Download className="h-4 w-4" />
-                Download report
+                Download sample report
               </button>
             </div>
 
@@ -83,28 +111,11 @@ export function ResultsDashboard() {
               {/* donut */}
               <div className="lg:col-span-2 flex flex-col items-center">
                 <div className="relative h-56 w-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={data}
-                        dataKey="value"
-                        innerRadius={64}
-                        outerRadius={95}
-                        paddingAngle={3}
-                        strokeWidth={0}
-                        startAngle={90}
-                        endAngle={450}
-                      >
-                        {data.map((d) => (
-                          <Cell key={d.name} fill={d.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(v, n) => [`${Number(v ?? 0).toLocaleString('en-IN')} emails`, String(n ?? '')]}
-                        contentStyle={{ borderRadius: 12, border: '1px solid rgba(148,163,184,.3)', fontSize: 12 }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <Suspense
+                    fallback={<div aria-hidden className="h-full w-full rounded-full border-[31px] border-ink-100 dark:border-ink-800" />}
+                  >
+                    <StatusDonut data={data} />
+                  </Suspense>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-3xl font-extrabold text-ink-900 dark:text-white">
                       <AnimatedTotal />

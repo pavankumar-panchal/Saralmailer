@@ -26,6 +26,8 @@ export type Feature = {
   icon: LucideIcon;
   title: string;
   description: string;
+  /** On-page section that shows this capability ("Learn more" target). */
+  href: string;
 };
 
 export const features: Feature[] = [
@@ -33,68 +35,80 @@ export const features: Feature[] = [
     icon: MailCheck,
     title: 'Single Email Verification',
     description: 'Check any address in real time for syntax, domain and mailbox health before you hit send.',
+    href: '#demo',
   },
   {
     icon: Files,
     title: 'Bulk Email Verification',
     description: 'Upload an entire list and let the engine process thousands of addresses in one pass.',
+    href: '#how-it-works',
   },
   {
     icon: Code2,
     title: 'Real-Time Validation API',
     description: 'Plug verification straight into your signup forms and apps with a clean REST API.',
+    href: '#developers',
   },
   {
     icon: Trash2,
     title: 'Disposable Email Detection',
     description: 'Spot temporary, throwaway inboxes created to abuse free trials and signups.',
+    href: '#demo',
   },
   {
     icon: UserX,
     title: 'Role-Based Email Detection',
     description: 'Flag generic addresses like info@ or support@ that rarely belong to a real person.',
+    href: '#demo',
   },
   {
     icon: Server,
     title: 'MX Record Validation',
     description: 'Confirm the receiving domain actually publishes mail servers before sending.',
+    href: '#demo',
   },
   {
     icon: ShieldCheck,
     title: 'SMTP Verification',
     description: 'Handshake with the mail server to check whether a mailbox genuinely exists.',
+    href: '#demo',
   },
   {
     icon: Globe,
     title: 'Domain Validation',
     description: 'Verify domain registration, DNS health and mail readiness for every address.',
+    href: '#demo',
   },
   {
     icon: SpellCheck,
     title: 'Typo Detection',
     description: 'Catch gnail.com-style mistakes and suggest the corrected address automatically.',
+    href: '#demo',
   },
   {
     icon: CopyX,
     title: 'Duplicate Email Removal',
     description: 'De-duplicate your lists so every contact is counted — and mailed — only once.',
+    href: '#how-it-works',
   },
   {
     icon: FileSpreadsheet,
     title: 'CSV Import and Export',
     description: 'Bring lists in and results out in clean CSV files that work with your stack.',
+    href: '#how-it-works',
   },
   {
     icon: BarChart3,
     title: 'Verification Analytics',
     description: 'Track list health, bounce risk and verification trends from one dashboard.',
+    href: '#dashboard',
   },
 ];
 
 export const comparisonPoints = [
   {
     title: 'Intelligent email validation',
-    description: 'Layered checks — syntax, domain, MX and SMTP — working together on every address.',
+    description: 'Six layered checks — syntax, domain, MX, SMTP, disposable and role-based — on every address.',
   },
   {
     title: 'Easy-to-use interface',
@@ -189,7 +203,7 @@ export const testimonials: Testimonial[] = [
   },
   {
     quote:
-      'The API was exactly what we needed — three endpoints, clear JSON, and our signup form started filtering disposable domains the same day.',
+      'The API was exactly what we needed — one endpoint, clear JSON, and our signup form started filtering disposable domains the same day.',
     name: 'Sample Customer B',
     role: 'CTO, Sample SaaS Startup',
     initials: 'SB',

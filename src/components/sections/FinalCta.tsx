@@ -4,6 +4,7 @@ import { Reveal } from '../ui/Reveal';
 import { Aurora } from '../fx/Aurora';
 import { BlurText } from '../fx/BlurText';
 import { Magnet } from '../fx/Magnet';
+import { signupHref } from '@/config/site';
 
 export function FinalCta() {
   return (
@@ -30,7 +31,7 @@ export function FinalCta() {
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Magnet>
-                <Button href="#pricing" size="lg" className="group w-full sm:w-auto">
+                <Button href={signupHref()} size="lg" className="group w-full sm:w-auto">
                   Start Free
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </Button>

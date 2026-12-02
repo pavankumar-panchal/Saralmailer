@@ -34,11 +34,15 @@ export function SectionHeading({ eyebrow, title, description, align = 'center' }
   );
 }
 
-export function LearnMore({ label = 'Learn more' }: { label?: string }) {
+export function LearnMore({ href, label = 'Learn more', context }: { href: string; label?: string; context?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 dark:text-brand-400 group-hover:gap-2 transition-all">
+    <a
+      href={href}
+      className="inline-flex items-center gap-1 rounded text-sm font-semibold text-brand-600 dark:text-brand-400 transition-all hover:gap-2 group-hover:gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+    >
       {label}
-      <ChevronRight className="h-3.5 w-3.5" />
-    </span>
+      {context && <span className="sr-only"> about {context}</span>}
+      <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+    </a>
   );
 }

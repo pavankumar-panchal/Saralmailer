@@ -111,7 +111,7 @@ export function Aurora({
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('[Aurora] shader:', gl.getShaderInfoLog(s));
+      if (import.meta.env.DEV && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('[Aurora] shader:', gl.getShaderInfoLog(s));
       return s;
     };
     const prog = gl.createProgram()!;
@@ -119,7 +119,7 @@ export function Aurora({
     gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.warn('[Aurora] link:', gl.getProgramInfoLog(prog));
+      if (import.meta.env.DEV) console.warn('[Aurora] link:', gl.getProgramInfoLog(prog));
       dispose();
       return;
     }

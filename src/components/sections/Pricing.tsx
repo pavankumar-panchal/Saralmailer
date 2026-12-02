@@ -4,6 +4,7 @@ import { Check, Sparkles, Info } from 'lucide-react';
 import { pricingPlans, yearlyDiscountNote } from '@/data/pricing';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Reveal } from '../ui/Reveal';
+import { externalProps, salesHref, signupHref } from '@/config/site';
 
 function priceLabel(plan: (typeof pricingPlans)[number], yearly: boolean) {
   if (plan.monthly === null) return { amount: 'Custom', suffix: '' };
@@ -106,15 +107,17 @@ export function Pricing() {
                     ))}
                   </ul>
 
-                  <button
-                    className={`mt-8 w-full rounded-xl px-5 py-3 text-sm font-semibold transition-all active:scale-[0.98] ${
+                  <a
+                    href={plan.monthly === null ? salesHref() : signupHref()}
+                    {...externalProps(plan.monthly === null ? salesHref() : signupHref())}
+                    className={`mt-8 block w-full rounded-xl px-5 py-3 text-center text-sm font-semibold transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 ${
                       plan.highlighted
                         ? 'bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-glow hover:brightness-110'
                         : 'border border-ink-200 dark:border-ink-700 text-ink-800 dark:text-ink-100 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400'
                     }`}
                   >
                     {plan.cta}
-                  </button>
+                  </a>
                 </div>
               </Reveal>
             );

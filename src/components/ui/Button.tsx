@@ -1,12 +1,15 @@
-import { type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { type ButtonHTMLAttributes, type MouseEventHandler, type ReactNode } from 'react';
+import { externalProps } from '@/config/site';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'dark';
 type Size = 'sm' | 'md' | 'lg';
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
   variant?: Variant;
   size?: Size;
+  /** Renders a link instead of a button; external URLs open in a new tab. */
   href?: string;
+  onClick?: MouseEventHandler<HTMLElement>;
   children: ReactNode;
 };
 
@@ -29,17 +32,17 @@ const sizes: Record<Size, string> = {
   lg: 'text-base px-7 py-3.5',
 };
 
-export function Button({ variant = 'primary', size = 'md', href, children, className = '', ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', href, onClick, children, className = '', type = 'button', ...rest }: ButtonProps) {
   const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
   if (href) {
     return (
-      <a href={href} className={cls}>
+      <a href={href} onClick={onClick} className={cls} aria-label={rest['aria-label']} {...externalProps(href)}>
         {children}
       </a>
     );
   }
   return (
-    <button className={cls} {...rest}>
+    <button type={type} onClick={onClick} className={cls} {...rest}>
       {children}
     </button>
   );

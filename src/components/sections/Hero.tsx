@@ -6,6 +6,7 @@ import { Aurora } from '../fx/Aurora';
 import { BlurText } from '../fx/BlurText';
 import { Magnet } from '../fx/Magnet';
 import { TiltCard } from '../fx/TiltCard';
+import { signupHref } from '@/config/site';
 
 const trustItems = [
   { icon: CreditCard, label: 'No Credit Card Required' },
@@ -66,7 +67,7 @@ export function Hero() {
               className="mt-8 flex flex-col sm:flex-row gap-3"
             >
               <Magnet>
-                <Button href="#pricing" size="lg" className="group w-full sm:w-auto">
+                <Button href={signupHref()} size="lg" className="group w-full sm:w-auto">
                   Start Free – 100 Verifications Daily
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </Button>

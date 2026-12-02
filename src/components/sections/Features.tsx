@@ -25,7 +25,7 @@ export function Features() {
                 <h3 className="text-base font-bold text-ink-900 dark:text-white">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-500 dark:text-ink-400">{f.description}</p>
                 <div className="mt-4">
-                  <LearnMore />
+                  <LearnMore href={f.href} context={f.title} />
                 </div>
               </SpotlightCard>
             </Reveal>

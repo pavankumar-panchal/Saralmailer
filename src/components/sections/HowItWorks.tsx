@@ -12,7 +12,7 @@ const steps = [
   {
     icon: Cpu,
     title: 'Intelligent Email Verification',
-    description: 'Layered checks run on every address: syntax, domain, MX records and SMTP responses.',
+    description: 'Six layered checks run on every address: syntax, domain, MX, SMTP, disposable and role-based.',
   },
   {
     icon: Filter,

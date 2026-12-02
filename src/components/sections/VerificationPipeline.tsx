@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
+  ArrowRight,
   Braces,
   Check,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useInView } from '@/hooks/useFx';
+import { VERIFY_EVENT } from '@/lib/verify';
 
 /* ───────────────────────── data (illustrative simulation) ───────────────────────── */
 
@@ -104,6 +106,47 @@ const SCENARIOS: Scenario[] = [
     ],
   },
 ];
+
+/* ───────────────── simulated classifier for visitor-typed addresses ─────────────────
+   Runs entirely in the browser. It never contacts a mail server — it maps recognisable
+   patterns to the same outcomes the real engine reports, so visitors can explore them. */
+
+const TYPO_DOMAINS: Record<string, string> = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com',
+  'gamil.com': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com',
+  'hotmai.com': 'hotmail.com', 'outlok.com': 'outlook.com', 'outllook.com': 'outlook.com', 'exmaple.com': 'example.com',
+  'rediffmial.com': 'rediffmail.com',
+};
+const DISPOSABLE = /(mailinator|tempmail|temp-mail|10minutemail|guerrillamail|yopmail|trashmail|throwaway|discard|sharklasers)/i;
+const ROLE = /^(info|support|admin|sales|hello|contact|noreply|no-reply|team|office|billing|help|marketing|hr)$/i;
+const NO_MAIL_TLD = /\.(test|invalid|example|localhost|local)$/i;
+
+function simulate(raw: string): Scenario {
+  const email = raw.trim();
+  const at = email.split('@');
+  const syntaxOk = at.length === 2 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) && !/\.\.|^\.|\.@/.test(email);
+  if (!syntaxOk) {
+    const why = at.length > 2 ? 'double “@”' : at.length < 2 ? 'missing “@”' : 'malformed address';
+    return { email, verdict: 'invalid', steps: [{ r: 'fail', detail: why }] };
+  }
+  const [local, domainRaw] = at;
+  const domain = domainRaw.toLowerCase();
+  const syntax = { r: 'pass' as const, detail: 'RFC 5322 ok' };
+  const fix = TYPO_DOMAINS[domain];
+  if (fix) return { email, verdict: 'invalid', suggestion: `${local}@${fix}`, steps: [syntax, { r: 'fail', detail: 'NXDOMAIN' }] };
+  if (NO_MAIL_TLD.test(domain)) return { email, verdict: 'invalid', steps: [syntax, { r: 'fail', detail: 'no mail service' }] };
+
+  const steps: Scenario['steps'] = [syntax, { r: 'pass', detail: 'resolves' }, { r: 'pass', detail: 'mail servers found' }];
+  const catchAll = /catch-?all/i.test(domain);
+  steps.push(catchAll ? { r: 'warn', detail: 'accept-all server' } : { r: 'pass', detail: '250 mailbox ok' });
+  const disposable = DISPOSABLE.test(domain);
+  steps.push(disposable ? { r: 'warn', detail: 'throwaway inbox' } : { r: 'pass', detail: 'not disposable' });
+  const role = ROLE.test(local);
+  steps.push(role ? { r: 'warn', detail: 'shared inbox' } : { r: 'pass', detail: 'personal' });
+
+  const verdict: Verdict = disposable || role ? 'risky' : catchAll ? 'unknown' : 'valid';
+  return { email, verdict, steps };
+}
 
 const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; badge: string; dot: string }> = {
   valid: {
@@ -225,11 +268,50 @@ export function VerificationPipeline() {
   const [typed, setTyped] = useState(reduce ? SCENARIOS[0].email.length : 0);
   const [resolved, setResolved] = useState(reduce ? SCENARIOS[0].steps.length : 0);
   const [recent, setRecent] = useState<{ id: number; email: string; verdict: Verdict }[]>([]);
+  const [custom, setCustom] = useState<Scenario | null>(null);
+  const [draft, setDraft] = useState('');
   const runId = useRef(0);
 
-  const s = SCENARIOS[sc];
+  // a visitor-typed address takes over; auto-play resumes when a sample chip is picked
+  const s = custom ?? SCENARIOS[sc];
+
+  function restart(len: number) {
+    if (reduce) {
+      setTyped(len);
+      setPhase('done');
+      return false;
+    }
+    setTyped(0);
+    setResolved(0);
+    setPhase('typing');
+    return true;
+  }
+
+  function runCustom(address: string) {
+    const scenario = simulate(address);
+    if (!scenario.email) return;
+    setCustom(scenario);
+    if (!restart(scenario.email.length)) setResolved(scenario.steps.length);
+  }
+
+  useEffect(() => {
+    const onVerify = (e: Event) => {
+      const address = (e as CustomEvent<string>).detail ?? '';
+      setDraft(address);
+      runCustom(address);
+    };
+    window.addEventListener(VERIFY_EVENT, onVerify);
+    return () => window.removeEventListener(VERIFY_EVENT, onVerify);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduce]);
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    runCustom(draft);
+  };
 
   function play(i: number) {
+    setCustom(null);
     setSc(i);
     if (reduce) {
       setTyped(SCENARIOS[i].email.length);
@@ -258,13 +340,13 @@ export function VerificationPipeline() {
           setRecent((r) => [{ id, email: s.email, verdict: s.verdict }, ...r].slice(0, 4));
         }
       }, STEP_MS);
-    } else {
+    } else if (!custom) {
       t = window.setTimeout(() => play((sc + 1) % SCENARIOS.length), HOLD_MS);
     }
     return () => window.clearTimeout(t);
     // play() only calls state setters; listing it would restart the timers every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, reduce, phase, typed, resolved, sc]);
+  }, [inView, reduce, phase, typed, resolved, sc, custom]);
 
   const stateOf = (i: number): NodeState => {
     if (i < resolved) return s.steps[i].r;
@@ -279,14 +361,14 @@ export function VerificationPipeline() {
   const V = VERDICT[s.verdict];
 
   return (
-    <section aria-labelledby="pipeline-heading" className="relative py-14 sm:py-20">
+    <section id="demo" aria-labelledby="pipeline-heading" className="relative scroll-mt-20 py-14 sm:py-20">
       <div className="section-shell">
         <div className="mx-auto mb-8 max-w-2xl text-center">
           <h2 id="pipeline-heading" className="text-2xl/[1.25] sm:text-3xl/[1.2] font-bold tracking-[-0.02em] text-ink-900 dark:text-white">
             Watch an address get <span className="text-gradient-flow">verified</span>
           </h2>
           <p className="mt-2 text-sm sm:text-base text-ink-500 dark:text-ink-400">
-            Six layers run on every address — and the first hard failure stops it cold.
+            Six layers run on every address, and the first hard failure stops it. Try one of the samples, or type your own.
           </p>
         </div>
 
@@ -311,10 +393,10 @@ export function VerificationPipeline() {
                 <button
                   key={x.email}
                   onClick={() => play(i)}
-                  aria-pressed={i === sc}
+                  aria-pressed={!custom && i === sc}
                   title={x.email}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    i === sc
+                    !custom && i === sc
                       ? 'border-brand-400 dark:border-accent-500/70 bg-brand-50 dark:bg-accent-900/30 text-brand-700 dark:text-accent-200'
                       : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-300 hover:border-brand-300 dark:hover:border-ink-500'
                   }`}
@@ -327,6 +409,32 @@ export function VerificationPipeline() {
           </div>
 
           <div className="px-5 py-6 sm:px-7 sm:py-8">
+            {/* try-your-own input */}
+            <form onSubmit={onSubmit} className="mb-7 flex flex-col gap-2.5 sm:flex-row" noValidate>
+              <label htmlFor="pipeline-email" className="sr-only">
+                Email address to run through the simulated pipeline
+              </label>
+              <input
+                id="pipeline-email"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                spellCheck={false}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Type any address — e.g. name@gmial.com"
+                maxLength={254}
+                className="min-w-0 flex-1 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 font-mono text-sm text-ink-900 dark:text-white placeholder:font-sans placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <button
+                type="submit"
+                disabled={!draft.trim()}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Run checks <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+
             {/* address being checked + verdict */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

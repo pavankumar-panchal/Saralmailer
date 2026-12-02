@@ -3,6 +3,7 @@ import { BookOpen, KeyRound, BarChart3, Workflow, Copy, Check } from 'lucide-rea
 import { Reveal } from '../ui/Reveal';
 import { DotGrid } from '../fx/DotGrid';
 import { DecryptedText } from '../fx/DecryptedText';
+import { externalProps, site } from '@/config/site';
 
 type Token = { text: string; cls?: string };
 
@@ -114,10 +115,16 @@ export function Developers() {
                 ))}
               </ul>
 
-              <button className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-ink-950 hover:bg-ink-100 active:scale-[0.98] transition">
-                <BookOpen className="h-4 w-4" />
-                Read API Documentation
-              </button>
+              {site.docsUrl && (
+                <a
+                  href={site.docsUrl}
+                  {...externalProps(site.docsUrl)}
+                  className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-ink-950 transition hover:bg-ink-100 active:scale-[0.98]"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Read API Documentation
+                </a>
+              )}
             </Reveal>
           </div>
 
