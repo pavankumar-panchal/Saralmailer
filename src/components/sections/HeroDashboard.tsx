@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, AlertTriangle, HelpCircle, Loader2, ShieldCheck, Gauge, Timer } from 'lucide-react';
 import { useCountUp } from '@/hooks/useCountUp';
@@ -21,15 +21,25 @@ const sampleEmails: { email: string; status: Status }[] = [
   { email: 'hello@team-demo.io', status: 'valid' },
 ];
 
-function StatChip({ icon: Icon, label, value }: { icon: typeof Gauge; label: string; value: string }) {
+function StatChip({
+  icon: Icon,
+  label,
+  value,
+  valueRef,
+}: {
+  icon: typeof Gauge;
+  label: string;
+  value: string;
+  valueRef?: Ref<HTMLSpanElement>;
+}) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-ink-200/80 dark:border-ink-700/80 bg-white/70 dark:bg-ink-900/70 px-3 py-2">
       <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-brand text-white">
         <Icon className="h-3.5 w-3.5" />
       </span>
       <div>
-        <div className="text-sm font-bold text-ink-900 dark:text-white leading-none">{value}</div>
-        <div className="text-[10px] uppercase tracking-wide text-ink-400 dark:text-ink-500 mt-0.5">{label}</div>
+        <span ref={valueRef} className="block text-sm font-bold text-ink-900 dark:text-white leading-none tabular-nums">{value}</span>
+        <div className="text-[10px] uppercase tracking-wide text-ink-500 dark:text-ink-400 mt-0.5">{label}</div>
       </div>
     </div>
   );
@@ -88,7 +98,7 @@ export function HeroDashboard() {
           <span className="h-2.5 w-2.5 rounded-full bg-danger-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-warning-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-success-400" />
-          <span className="ml-3 text-xs font-medium text-ink-400 dark:text-ink-500">app.saralmailer.com/verify</span>
+          <span className="ml-3 text-xs font-medium text-ink-500 dark:text-ink-400">app.saralmailer.com/verify</span>
         </div>
 
         <div className="p-5 sm:p-6">
@@ -101,7 +111,7 @@ export function HeroDashboard() {
                 onKeyDown={(e) => e.key === 'Enter' && runVerify()}
                 placeholder="name@company.com"
                 aria-label="Email address to verify"
-                className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 text-sm text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
+                className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 text-sm text-ink-900 dark:text-white placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
               />
             </div>
             <button
@@ -149,7 +159,7 @@ export function HeroDashboard() {
                 className="mt-4 flex items-center justify-between rounded-xl border px-4 py-3"
               >
                 <div className="min-w-0">
-                  <div className="text-xs text-ink-400 dark:text-ink-500">Sample result</div>
+                  <div className="text-xs text-ink-500 dark:text-ink-400">Sample result</div>
                   <div className="truncate text-sm font-semibold text-ink-900 dark:text-white">{result.email}</div>
                 </div>
                 <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusMeta[result.status].cls}`}>
@@ -176,12 +186,12 @@ export function HeroDashboard() {
           {/* stats + activity feed */}
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="grid grid-cols-2 gap-2 content-start">
-              <StatChip icon={Gauge} label="Accuracy" value={`${accuracy.value}%`} />
+              <StatChip icon={Gauge} label="Accuracy" value={`${accuracy.value}%`} valueRef={accuracy.ref} />
               <StatChip icon={Timer} label="Avg. check" value="1.8s" />
               <div className="col-span-2">
-                <StatChip icon={ShieldCheck} label="Processed today" value={processed.value.toLocaleString('en-IN')} />
+                <StatChip icon={ShieldCheck} label="Processed today" value={processed.value.toLocaleString('en-IN')} valueRef={processed.ref} />
               </div>
-              <p className="col-span-2 text-[11px] leading-snug text-ink-400 dark:text-ink-500">
+              <p className="col-span-2 text-[11px] leading-snug text-ink-500 dark:text-ink-400">
                 Demonstration data for illustration — not connected to a live verification engine.
               </p>
             </div>
@@ -220,22 +230,22 @@ export function HeroDashboard() {
 
       {/* floating badges */}
       <motion.div
-        className="absolute -left-4 sm:-left-8 top-16 hidden sm:block"
+        className="absolute left-4 sm:left-8 -bottom-12 hidden sm:block"
         animate={{ y: [0, -12, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
       >
         <div className="glass-card rounded-2xl px-4 py-3 shadow-lift">
-          <div className="text-[10px] uppercase tracking-wider text-ink-400">Bounce rate</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">Bounce rate</div>
           <div className="text-lg font-bold text-success-600 dark:text-success-400">−86%</div>
         </div>
       </motion.div>
       <motion.div
-        className="absolute -right-4 sm:-right-8 bottom-14 hidden sm:block"
+        className="absolute -right-3 sm:-right-5 -top-5 hidden sm:block"
         animate={{ y: [0, 12, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
       >
         <div className="glass-card rounded-2xl px-4 py-3 shadow-lift">
-          <div className="text-[10px] uppercase tracking-wider text-ink-400">List cleaned</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">List cleaned</div>
           <div className="text-lg font-bold text-gradient">50,000 rows</div>
         </div>
       </motion.div>

@@ -142,7 +142,7 @@ export function VerificationDemo() {
                 onKeyDown={(e) => e.key === 'Enter' && verify()}
                 placeholder="name@company.com"
                 aria-label="Email address to verify"
-                className="flex-1 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 text-sm text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
+                className="flex-1 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 text-sm text-ink-900 dark:text-white placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
               />
               <button
                 onClick={verify}
@@ -156,7 +156,7 @@ export function VerificationDemo() {
 
             {/* sample scenario chips */}
             <div className="flex flex-wrap items-center gap-2 px-5 sm:px-6 pt-4">
-              <span className="text-xs text-ink-400 dark:text-ink-500 mr-1">Try a sample:</span>
+              <span className="text-xs text-ink-500 dark:text-ink-400 mr-1">Try a sample:</span>
               {(['valid', 'invalid', 'risky', 'unknown'] as const).map((k) => (
                 <button
                   key={k}
@@ -186,11 +186,11 @@ export function VerificationDemo() {
                   <motion.div key={`result-${current}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between mb-5">
                       <div>
-                        <div className="text-xs uppercase tracking-wide text-ink-400 dark:text-ink-500">Email address</div>
+                        <div className="text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400">Email address</div>
                         <div className="text-sm font-semibold text-ink-900 dark:text-white">{email || '—'}</div>
                       </div>
                       <div>
-                        <div className="text-xs uppercase tracking-wide text-ink-400 dark:text-ink-500 mb-1">Final verification status</div>
+                        <div className="text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400 mb-1">Final verification status</div>
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-bold ${F.cls}`}>
                           <F.icon className="h-4 w-4" />
                           {F.label}
@@ -224,7 +224,7 @@ export function VerificationDemo() {
                       })}
                     </ul>
 
-                    <p className="mt-4 text-[11px] text-ink-400 dark:text-ink-500">
+                    <p className="mt-4 text-[11px] text-ink-500 dark:text-ink-400">
                       Demonstration data — these checks are illustrative samples, not live verification results.
                     </p>
                   </motion.div>

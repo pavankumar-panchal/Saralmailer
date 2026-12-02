@@ -55,7 +55,7 @@ export function ResultsDashboard() {
   const valid = 42500;
 
   return (
-    <section id="dashboard" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/30">
+    <section id="dashboard" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/60 border-y border-ink-200/60 dark:border-ink-800/70">
       <div className="section-shell">
         <Reveal>
           <SectionHeading
@@ -71,7 +71,7 @@ export function ResultsDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink-200/70 dark:border-ink-700/70 px-6 py-5">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wide text-ink-500 dark:text-ink-400">Verification overview</h3>
-                <p className="text-xs text-ink-400 dark:text-ink-500 mt-0.5">Sample dataset — list-health-report.csv</p>
+                <p className="text-xs text-ink-500 dark:text-ink-400 mt-0.5">Sample dataset — list-health-report.csv</p>
               </div>
               <button className="inline-flex items-center gap-2 rounded-xl bg-ink-900 dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-ink-900 hover:opacity-90 active:scale-[0.98] transition">
                 <Download className="h-4 w-4" />
@@ -109,14 +109,14 @@ export function ResultsDashboard() {
                     <span className="text-3xl font-extrabold text-ink-900 dark:text-white">
                       <AnimatedTotal />
                     </span>
-                    <span className="text-xs text-ink-400 dark:text-ink-500">Total emails</span>
+                    <span className="text-xs text-ink-500 dark:text-ink-400">Total emails</span>
                   </div>
                 </div>
                 <div className="mt-2 text-center">
                   <div className="text-2xl font-bold text-success-600 dark:text-success-400">
                     {((valid / total) * 100).toFixed(1)}%
                   </div>
-                  <div className="text-xs text-ink-400 dark:text-ink-500">verification pass rate</div>
+                  <div className="text-xs text-ink-500 dark:text-ink-400">verification pass rate</div>
                 </div>
               </div>
 
@@ -133,7 +133,7 @@ export function ResultsDashboard() {
                           {d.name}
                         </div>
                         <div className="mt-1 text-lg font-bold text-ink-900 dark:text-white">{d.value.toLocaleString('en-IN')}</div>
-                        <div className="text-[11px] text-ink-400 dark:text-ink-500">{((d.value / total) * 100).toFixed(1)}%</div>
+                        <div className="text-[11px] text-ink-500 dark:text-ink-400">{((d.value / total) * 100).toFixed(1)}%</div>
                       </div>
                     ))}
                   </div>
@@ -155,7 +155,7 @@ export function ResultsDashboard() {
                       >
                         <span className="font-mono text-xs font-semibold text-ink-800 dark:text-ink-100">{a.email}</span>
                         <span className={`text-xs ${a.tone}`}>{a.detail}</span>
-                        <span className="ml-auto text-xs text-ink-400 dark:text-ink-500">{a.time}</span>
+                        <span className="ml-auto text-xs text-ink-500 dark:text-ink-400">{a.time}</span>
                       </li>
                     ))}
                   </ul>

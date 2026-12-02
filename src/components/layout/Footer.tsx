@@ -61,7 +61,7 @@ export function Footer() {
 
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-ink-400 dark:text-ink-500">{col.title}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-ink-500 dark:text-ink-400">{col.title}</h3>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.label}>
@@ -76,8 +76,8 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-ink-200 dark:border-ink-800 pt-6">
-          <p className="text-xs text-ink-400 dark:text-ink-500">© 2026 SaralMailer. All Rights Reserved.</p>
-          <p className="text-xs text-ink-400 dark:text-ink-500">Made for better deliverability.</p>
+          <p className="text-xs text-ink-500 dark:text-ink-400">© 2026 SaralMailer. All Rights Reserved.</p>
+          <p className="text-xs text-ink-500 dark:text-ink-400">Made for better deliverability.</p>
         </div>
       </div>
     </footer>

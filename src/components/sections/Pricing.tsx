@@ -52,7 +52,7 @@ export function Pricing() {
               })}
             </div>
             {yearly && (
-              <p className="inline-flex items-center gap-1.5 text-xs text-ink-400 dark:text-ink-500">
+              <p className="inline-flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400">
                 <Info className="h-3 w-3" /> {yearlyDiscountNote}
               </p>
             )}
@@ -83,9 +83,9 @@ export function Pricing() {
 
                   <div className="mt-5 flex items-baseline gap-1">
                     <span className="text-4xl font-extrabold tracking-tight text-ink-900 dark:text-white">{amount}</span>
-                    {suffix && <span className="text-sm text-ink-400 dark:text-ink-500">{suffix}</span>}
+                    {suffix && <span className="text-sm text-ink-500 dark:text-ink-400">{suffix}</span>}
                   </div>
-                  {plan.note && <p className="mt-1 text-[11px] italic text-ink-400 dark:text-ink-500">{plan.note}</p>}
+                  {plan.note && <p className="mt-1 text-[11px] italic text-ink-500 dark:text-ink-400">{plan.note}</p>}
 
                   <ul className="mt-6 flex-1 space-y-2.5">
                     {plan.features.map((f) => (

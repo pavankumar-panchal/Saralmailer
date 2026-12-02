@@ -5,7 +5,7 @@ import { Reveal } from '../ui/Reveal';
 
 export function Testimonials() {
   return (
-    <section id="testimonials" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/30">
+    <section id="testimonials" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/60 border-y border-ink-200/60 dark:border-ink-800/70">
       <div className="section-shell">
         <Reveal>
           <SectionHeading
@@ -29,7 +29,7 @@ export function Testimonials() {
                   </span>
                   <div>
                     <div className="text-sm font-bold text-ink-900 dark:text-white">{t.name}</div>
-                    <div className="text-xs text-ink-400 dark:text-ink-500">{t.role}</div>
+                    <div className="text-xs text-ink-500 dark:text-ink-400">{t.role}</div>
                   </div>
                 </figcaption>
                 <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-warning-50 dark:bg-warning-900/30 border border-warning-200 dark:border-warning-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning-700 dark:text-warning-400">

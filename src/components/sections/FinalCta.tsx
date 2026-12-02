@@ -11,7 +11,7 @@ export function FinalCta() {
       <div className="section-shell relative">
         <Reveal>
           <div className="mx-auto max-w-3xl rounded-[2rem] border border-ink-200/70 dark:border-ink-700/70 bg-white/80 dark:bg-ink-900/80 backdrop-blur-xl px-8 py-14 text-center shadow-lift sm:px-14">
-            <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.12] tracking-tight text-ink-900 dark:text-white">
+            <h2 className="text-3xl/[1.2] sm:text-4xl/[1.15] lg:text-[2.75rem]/[1.15] font-extrabold tracking-tight text-ink-900 dark:text-white">
               Start With a Clean Email List Today.
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-ink-500 dark:text-ink-400">
@@ -26,7 +26,7 @@ export function FinalCta() {
                 Explore Pricing
               </Button>
             </div>
-            <p className="mt-6 text-xs text-ink-400 dark:text-ink-500">No credit card required. 100 free verifications every day.</p>
+            <p className="mt-6 text-xs text-ink-500 dark:text-ink-400">No credit card required. 100 free verifications every day.</p>
           </div>
         </Reveal>
       </div>

@@ -5,7 +5,7 @@ import { Reveal } from '../ui/Reveal';
 
 export function WhyChoose() {
   return (
-    <section id="why" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/30">
+    <section id="why" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/60 border-y border-ink-200/60 dark:border-ink-800/70">
       <div className="section-shell">
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
           <Reveal>
@@ -36,7 +36,7 @@ export function WhyChoose() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-xs text-ink-400 dark:text-ink-500">
+              <p className="mt-4 text-xs text-ink-500 dark:text-ink-400">
                 Platform capabilities described above; no unsupported accuracy, uptime or speed guarantees are implied.
               </p>
             </div>

@@ -72,8 +72,8 @@ export function Developers() {
   };
 
   return (
-    <section id="developers" className="relative overflow-hidden bg-ink-950 py-20 lg:py-28">
-      <div aria-hidden className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,black,transparent)]" />
+    <section id="developers" className="relative overflow-hidden bg-ink-950 py-20 lg:py-28 dark:border-y dark:border-ink-800">
+      <div aria-hidden className="absolute inset-0 bg-grid-on-dark opacity-60 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,black,transparent)]" />
       <div aria-hidden className="absolute -top-32 right-0 h-[420px] w-[620px] rounded-full bg-accent-900/40 blur-3xl" />
 
       <div className="section-shell relative">
@@ -83,7 +83,7 @@ export function Developers() {
               <span className="inline-flex items-center gap-2 rounded-full border border-brand-800 bg-brand-950/60 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-brand-300">
                 For developers
               </span>
-              <h2 className="mt-5 text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.15] tracking-tight text-white">
+              <h2 className="mt-5 text-3xl/[1.2] sm:text-4xl/[1.15] lg:text-[2.75rem]/[1.15] font-bold tracking-tight text-white">
                 Built for Developers. <span className="text-gradient">Ready for Scale.</span>
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-ink-400">

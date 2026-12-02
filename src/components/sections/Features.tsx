@@ -4,7 +4,7 @@ import { Reveal } from '../ui/Reveal';
 
 export function Features() {
   return (
-    <section id="features" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/30">
+    <section id="features" className="py-20 lg:py-28 bg-ink-50/70 dark:bg-ink-900/60 border-y border-ink-200/60 dark:border-ink-800/70">
       <div className="section-shell">
         <Reveal>
           <SectionHeading

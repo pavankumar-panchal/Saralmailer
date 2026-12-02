@@ -12,7 +12,7 @@ const trustItems = [
 
 export function Hero() {
   return (
-    <section id="home" className="relative overflow-hidden pt-32 pb-20 lg:pt-40 lg:pb-28">
+    <section id="home" className="relative overflow-hidden pt-32 pb-16 lg:pt-40 lg:pb-24">
       {/* background */}
       <div aria-hidden className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
       <div aria-hidden className="absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-gradient-brand-soft blur-3xl opacity-70 dark:opacity-30" />
@@ -34,7 +34,7 @@ export function Hero() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.1 }}
-              className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.1] tracking-tight text-ink-900 dark:text-white"
+              className="text-4xl/[1.1] sm:text-5xl/[1.1] lg:text-[3.4rem]/[1.1] font-extrabold tracking-tight text-ink-900 dark:text-white"
             >
               Clean Your Email Lists.{' '}
               <span className="text-gradient">Protect Your Sender Reputation.</span>
