@@ -7,7 +7,11 @@ import {
   Check,
   CheckCircle2,
   Globe,
+  Gauge,
   HelpCircle,
+  Loader2,
+  Mail,
+  RotateCcw,
   Server,
   ShieldCheck,
   SpellCheck,
@@ -15,10 +19,12 @@ import {
   UserX,
   X,
   XCircle,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useInView } from '@/hooks/useFx';
 import { VERIFY_EVENT } from '@/lib/verify';
+import { LIVE_VALIDATION, humanize, validateEmail, type ApiResult } from '@/lib/validateApi';
 
 /* ───────────────────────── data (illustrative simulation) ───────────────────────── */
 
@@ -40,6 +46,16 @@ type Scenario = {
   steps: { r: StepResult; detail: string }[];
   verdict: Verdict;
   suggestion?: string;
+  /** Live API result (absent for the illustrative samples). */
+  live?: boolean;
+  pending?: boolean;
+  error?: string;
+  /** Verdict text from the API, e.g. "Do not mail". */
+  label?: string;
+  /** Why, from the API's sub-status, e.g. "Role based". */
+  reason?: string;
+  api?: ApiResult;
+  ms?: number;
 };
 
 const SCENARIOS: Scenario[] = [
@@ -148,6 +164,67 @@ function simulate(raw: string): Scenario {
   return { email, verdict, steps };
 }
 
+/* ───────────────── live API result → pipeline stages ───────────────── */
+
+const API_VERDICT: Record<string, Verdict> = {
+  valid: 'valid',
+  invalid: 'invalid',
+  do_not_mail: 'invalid',
+  risky: 'risky',
+  spamtrap: 'invalid',
+  abuse: 'risky',
+  catch_all: 'unknown',
+  accept_all: 'unknown',
+  unknown: 'unknown',
+};
+
+const shortHost = (h: string) => (h.length > 22 ? `${h.slice(0, 21)}…` : h);
+
+function fromApi(d: ApiResult, ms: number): Scenario {
+  const sub = (d.sub_status ?? '').toLowerCase();
+  const smtp = (d.smtp_status ?? '').toLowerCase();
+  const steps: Scenario['steps'] = [];
+  const push = (r: StepResult, detail: string) => steps.push({ r, detail });
+
+  if (/syntax/.test(sub) || (!d.domain && d.status === 'invalid')) {
+    push('fail', 'malformed address');
+  } else {
+    push('pass', 'RFC 5322 ok');
+    if (d.typo_domain || /typo/.test(sub)) push('fail', 'likely typo');
+    else if (/no_dns|invalid_domain|dns/.test(sub)) push('fail', 'no DNS entries');
+    else {
+      push('pass', d.domain ? shortHost(d.domain) : 'resolves');
+      if (d.mx_found === false) push('fail', 'no MX records');
+      else {
+        push('pass', d.mx_record ? shortHost(d.mx_record) : 'mail servers found');
+        if (smtp === 'valid') push('pass', d.smtp_provider && d.smtp_provider !== 'unknown' ? `mailbox ok · ${d.smtp_provider}` : 'mailbox ok');
+        else if (smtp === 'invalid' || /mailbox|not_found|does_not_exist/.test(sub)) push('fail', 'mailbox not found');
+        else if (/catch|accept/.test(smtp) || /catch|accept/.test(sub)) push('warn', 'accept-all server');
+        else push('warn', smtp ? humanize(smtp).toLowerCase() : 'not confirmed');
+
+        if (steps[steps.length - 1].r !== 'fail') {
+          const disposable = /disposable|temporary/.test(sub);
+          push(disposable ? 'warn' : 'pass', disposable ? 'throwaway inbox' : 'not disposable');
+          const role = /role/.test(sub);
+          push(role ? 'warn' : 'pass', role ? 'shared inbox' : d.free_email ? 'personal · free mail' : 'personal');
+        }
+      }
+    }
+  }
+
+  return {
+    email: d.email,
+    verdict: API_VERDICT[d.status?.toLowerCase()] ?? 'unknown',
+    label: humanize(d.status),
+    reason: sub ? humanize(sub) : undefined,
+    suggestion: d.did_you_mean || undefined,
+    steps,
+    live: true,
+    api: d,
+    ms,
+  };
+}
+
 const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; badge: string; dot: string }> = {
   valid: {
     label: 'Valid',
@@ -241,7 +318,7 @@ function StageNode({ i, state, detail }: { i: number; state: NodeState; detail?:
               transition={{ duration: 0.2 }}
               className="block truncate"
             >
-              {state === 'active' ? 'checking…' : state === 'skip' ? 'skipped' : state === 'idle' ? 'queued' : detail}
+              {state === 'active' ? 'checking…' : state === 'skip' ? detail ?? 'skipped' : state === 'idle' ? 'queued' : detail}
             </motion.span>
           </AnimatePresence>
         </div>
@@ -250,10 +327,57 @@ function StageNode({ i, state, detail }: { i: number; state: NodeState; detail?:
   );
 }
 
+/* ───────────────────────── live result details ───────────────────────── */
+
+function Fact({ icon: Icon, label, value, mono }: { icon: LucideIcon; label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-ink-200/80 dark:border-ink-800 bg-white/70 dark:bg-ink-950/50 px-3.5 py-3">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">
+        <Icon className="h-3.5 w-3.5" /> {label}
+      </div>
+      <div className={`mt-1 truncate text-sm font-semibold text-ink-900 dark:text-white ${mono ? 'font-mono text-[13px]' : ''}`} title={value}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function LiveDetails({ d, ms }: { d: ApiResult; ms: number }) {
+  const conf = Math.max(0, Math.min(100, d.confidence ?? 0));
+  const confCls = conf >= 80 ? 'from-success-500 to-emerald-400' : conf >= 50 ? 'from-warning-500 to-amber-400' : 'from-danger-500 to-rose-400';
+  const provider = d.smtp_provider && d.smtp_provider !== 'unknown' ? humanize(d.smtp_provider) : '—';
+  const speed = ms === 0 ? 'instant (repeat)' : `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)} s${d.cached ? ' · cached' : ''}`;
+
+  return (
+    <div className="mt-7 rounded-2xl border border-ink-200/80 dark:border-ink-800 bg-ink-50/70 dark:bg-ink-950/40 p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">Confidence</span>
+        <span className="text-sm font-bold tabular-nums text-ink-900 dark:text-white">{conf}%</span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink-200/70 dark:bg-ink-800">
+        <motion.div
+          className={`h-full rounded-full bg-gradient-to-r ${confCls}`}
+          initial={{ width: 0 }}
+          animate={{ width: `${conf}%` }}
+          transition={{ duration: 0.8, ease: [0.21, 0.6, 0.35, 1] }}
+        />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <Fact icon={Server} label="Mail server" value={d.mx_record || (d.mx_found === false ? 'none found' : '—')} mono />
+        <Fact icon={ShieldCheck} label="Provider" value={provider} />
+        <Fact icon={Mail} label="Mailbox type" value={!d.domain || d.mx_found === undefined ? '—' : d.free_email ? 'Free provider' : 'Business domain'} />
+        <Fact icon={Gauge} label="Response" value={speed} />
+      </div>
+    </div>
+  );
+}
+
 /* ───────────────────────── section ───────────────────────── */
 
 type Phase = 'typing' | 'running' | 'done';
 const STEP_MS = 620;
+/** Live results resolve faster: the visitor is waiting on a real answer. */
+const LIVE_STEP_MS = 120;
 const HOLD_MS = 2600;
 
 /** Auto-playing, clickable simulation of an address moving through the verification layers. */
@@ -267,10 +391,11 @@ export function VerificationPipeline() {
   const [phase, setPhase] = useState<Phase>(reduce ? 'done' : 'typing');
   const [typed, setTyped] = useState(reduce ? SCENARIOS[0].email.length : 0);
   const [resolved, setResolved] = useState(reduce ? SCENARIOS[0].steps.length : 0);
-  const [recent, setRecent] = useState<{ id: number; email: string; verdict: Verdict }[]>([]);
+  const [recent, setRecent] = useState<{ id: number; email: string; verdict: Verdict; label: string; live?: boolean }[]>([]);
   const [custom, setCustom] = useState<Scenario | null>(null);
   const [draft, setDraft] = useState('');
   const runId = useRef(0);
+  const liveRun = useRef(0);
 
   // a visitor-typed address takes over; auto-play resumes when a sample chip is picked
   const s = custom ?? SCENARIOS[sc];
@@ -287,11 +412,45 @@ export function VerificationPipeline() {
     return true;
   }
 
-  function runCustom(address: string) {
-    const scenario = simulate(address);
-    if (!scenario.email) return;
-    setCustom(scenario);
-    if (!restart(scenario.email.length)) setResolved(scenario.steps.length);
+  function pushRecent(x: Scenario) {
+    const id = ++runId.current;
+    setRecent((r) => [{ id, email: x.email, verdict: x.verdict, label: x.label ?? VERDICT[x.verdict].label, live: x.live }, ...r].slice(0, 4));
+  }
+
+  async function runCustom(address: string) {
+    const email = address.trim();
+    if (!email) return;
+    const token = ++liveRun.current;
+
+    if (!LIVE_VALIDATION) {
+      const scenario = simulate(email);
+      setCustom(scenario);
+      if (!restart(scenario.email.length)) setResolved(scenario.steps.length);
+      return;
+    }
+
+    // fire the request first; the typing animation runs while it is in flight
+    const request = validateEmail(email);
+    setCustom({ email, verdict: 'unknown', steps: [], live: true, pending: true });
+    setResolved(0);
+    restart(email.length);
+
+    const out = await request;
+    if (token !== liveRun.current) return; // a newer run took over
+    if (!out.ok) {
+      if (out.error === 'superseded') return;
+      setCustom({ email, verdict: 'unknown', steps: [], live: true, error: out.error });
+      setTyped(email.length);
+      setPhase('done');
+      return;
+    }
+    const result = fromApi(out.data, out.ms);
+    setCustom(result);
+    if (reduce) {
+      setResolved(result.steps.length);
+      setPhase('done');
+      pushRecent(result);
+    }
   }
 
   useEffect(() => {
@@ -311,6 +470,7 @@ export function VerificationPipeline() {
   };
 
   function play(i: number) {
+    liveRun.current++; // abandon any live check still in flight
     setCustom(null);
     setSc(i);
     if (reduce) {
@@ -328,18 +488,18 @@ export function VerificationPipeline() {
     if (!inView || reduce) return;
     let t: number;
     if (phase === 'typing') {
-      if (typed < s.email.length) t = window.setTimeout(() => setTyped((n) => n + 1), 24);
-      else t = window.setTimeout(() => setPhase('running'), 280);
+      if (typed < s.email.length) t = window.setTimeout(() => setTyped((n) => n + 1), s.live ? 12 : 24);
+      else t = window.setTimeout(() => setPhase('running'), s.live ? 120 : 280);
     } else if (phase === 'running') {
+      if (s.pending) return; // first stage keeps pulsing until the live answer arrives
       t = window.setTimeout(() => {
         const next = resolved + 1;
         setResolved(next);
         if (s.steps[resolved].r === 'fail' || next >= s.steps.length) {
           setPhase('done');
-          const id = ++runId.current;
-          setRecent((r) => [{ id, email: s.email, verdict: s.verdict }, ...r].slice(0, 4));
+          pushRecent(s);
         }
-      }, STEP_MS);
+      }, s.live ? LIVE_STEP_MS : STEP_MS);
     } else if (!custom) {
       t = window.setTimeout(() => play((sc + 1) % SCENARIOS.length), HOLD_MS);
     }
@@ -349,6 +509,7 @@ export function VerificationPipeline() {
   }, [inView, reduce, phase, typed, resolved, sc, custom]);
 
   const stateOf = (i: number): NodeState => {
+    if (s.error) return 'skip';
     if (i < resolved) return s.steps[i].r;
     if (phase === 'running' && i === resolved) return 'active';
     if (phase === 'done') return 'skip';
@@ -359,6 +520,8 @@ export function VerificationPipeline() {
   const failed = phase === 'done' && s.steps.some((x) => x.r === 'fail');
   const fillCls = failed ? 'from-brand-500 to-danger-500' : 'from-brand-500 via-accent-500 to-cyan-400';
   const V = VERDICT[s.verdict];
+  const finished = phase === 'done' && !s.pending;
+  const verdictText = s.label ?? V.label;
 
   return (
     <section id="demo" aria-labelledby="pipeline-heading" className="relative scroll-mt-20 py-14 sm:py-20">
@@ -368,7 +531,9 @@ export function VerificationPipeline() {
             Watch an address get <span className="text-gradient-flow">verified</span>
           </h2>
           <p className="mt-2 text-sm sm:text-base text-ink-500 dark:text-ink-400">
-            Six layers run on every address, and the first hard failure stops it. Try one of the samples, or type your own.
+            {LIVE_VALIDATION
+              ? 'Six layers run on every address. Replay a sample, or type any address to check it live.'
+              : 'Six layers run on every address, and the first hard failure stops it. Try one of the samples, or type your own.'}
           </p>
         </div>
 
@@ -384,9 +549,15 @@ export function VerificationPipeline() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-success-500" />
               </span>
               Verification pipeline
-              <span className="rounded-full border border-ink-200 dark:border-ink-700 px-2 py-0.5 text-[10px] normal-case tracking-normal">
-                simulation · sample data
-              </span>
+              {s.live ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-success-300 dark:border-success-700/70 bg-success-50 dark:bg-success-900/30 px-2 py-0.5 text-[10px] normal-case tracking-normal text-success-700 dark:text-success-300">
+                  <Zap className="h-3 w-3" /> live · SaralMailer API
+                </span>
+              ) : (
+                <span className="rounded-full border border-ink-200 dark:border-ink-700 px-2 py-0.5 text-[10px] normal-case tracking-normal">
+                  sample · simulated
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Replay a sample address">
               {SCENARIOS.map((x, i) => (
@@ -412,7 +583,7 @@ export function VerificationPipeline() {
             {/* try-your-own input */}
             <form onSubmit={onSubmit} className="mb-7 flex flex-col gap-2.5 sm:flex-row" noValidate>
               <label htmlFor="pipeline-email" className="sr-only">
-                Email address to run through the simulated pipeline
+                {LIVE_VALIDATION ? 'Email address to check live' : 'Email address to run through the simulated pipeline'}
               </label>
               <input
                 id="pipeline-email"
@@ -422,16 +593,24 @@ export function VerificationPipeline() {
                 spellCheck={false}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Type any address — e.g. name@gmial.com"
+                placeholder={LIVE_VALIDATION ? 'Type any email address to check it live' : 'Type any address — e.g. name@gmial.com'}
                 maxLength={254}
                 className="min-w-0 flex-1 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 font-mono text-sm text-ink-900 dark:text-white placeholder:font-sans placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
               <button
                 type="submit"
-                disabled={!draft.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!draft.trim() || Boolean(s.pending)}
+                className="inline-flex min-w-[150px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Run checks <ArrowRight className="h-4 w-4" />
+                {s.pending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Checking…
+                  </>
+                ) : (
+                  <>
+                    {LIVE_VALIDATION ? 'Check live' : 'Run checks'} <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
               </button>
             </form>
 
@@ -439,20 +618,34 @@ export function VerificationPipeline() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">
-                  {phase === 'done' ? 'Checked' : 'Checking'}
+                  {finished ? 'Checked' : 'Checking'}
                 </div>
                 <div className="mt-1 flex h-8 items-center font-mono text-lg sm:text-2xl font-semibold text-ink-900 dark:text-white">
                   <span className="truncate">{s.email.slice(0, typed)}</span>
                   {phase === 'typing' && <span aria-hidden className="ml-0.5 inline-block h-6 w-[2px] animate-pulse bg-brand-500" />}
                 </div>
                 <span className="sr-only" aria-live="polite">
-                  {phase === 'done' ? `${s.email}: ${V.label}${s.suggestion ? `. Did you mean ${s.suggestion}?` : ''}` : ''}
+                  {s.error
+                    ? `${s.email}: ${s.error}`
+                    : finished
+                      ? `${s.email}: ${verdictText}${s.reason ? `, ${s.reason}` : ''}${s.suggestion ? `. Did you mean ${s.suggestion}?` : ''}`
+                      : ''}
                 </span>
               </div>
 
               <div className="flex min-h-[52px] shrink-0 flex-col items-start gap-1.5 sm:items-end">
                 <AnimatePresence mode="wait">
-                  {phase === 'done' ? (
+                  {finished && s.error ? (
+                    <motion.span
+                      key="error"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-danger-200 dark:border-danger-700/60 bg-danger-50 dark:bg-danger-900/40 px-3.5 py-1.5 text-sm font-bold text-danger-700 dark:text-danger-300"
+                    >
+                      <AlertTriangle className="h-4 w-4" /> Check failed
+                    </motion.span>
+                  ) : finished ? (
                     <motion.div
                       key={`v-${runId.current}-${sc}`}
                       initial={{ opacity: 0, scale: 0.85, filter: 'blur(6px)' }}
@@ -462,15 +655,32 @@ export function VerificationPipeline() {
                       className="flex flex-col items-start gap-1.5 sm:items-end"
                     >
                       <span className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-bold ${V.badge}`}>
-                        <V.icon className="h-4 w-4" /> {V.label}
+                        <V.icon className="h-4 w-4" /> {verdictText}
                       </span>
+                      {s.reason && (
+                        <span className="text-xs font-medium text-ink-500 dark:text-ink-400">{s.reason}</span>
+                      )}
                       {s.suggestion && (
                         <span className="inline-flex items-center gap-1 text-xs text-ink-500 dark:text-ink-400">
                           <SpellCheck className="h-3.5 w-3.5 text-brand-500" />
-                          <span>
-                            Did you mean{' '}
-                            <span className="font-mono font-semibold text-brand-600 dark:text-brand-400">{s.suggestion.split('@')[1]}</span>?
-                          </span>
+                          {s.live ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraft(s.suggestion!);
+                                runCustom(s.suggestion!);
+                              }}
+                              className="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            >
+                              Did you mean <span className="font-mono font-semibold text-brand-600 dark:text-brand-400">{s.suggestion}</span>?{' '}
+                              <span className="font-semibold text-brand-600 dark:text-brand-400">Check it →</span>
+                            </button>
+                          ) : (
+                            <span>
+                              Did you mean{' '}
+                              <span className="font-mono font-semibold text-brand-600 dark:text-brand-400">{s.suggestion.split('@')[1]}</span>?
+                            </span>
+                          )}
                         </span>
                       )}
                     </motion.div>
@@ -482,7 +692,15 @@ export function VerificationPipeline() {
                       exit={{ opacity: 0 }}
                       className="inline-flex items-center gap-2 rounded-full border border-dashed border-ink-300 dark:border-ink-600 px-3.5 py-1.5 text-sm font-semibold text-ink-500 dark:text-ink-400"
                     >
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-brand-500" /> Awaiting verdict
+                      {s.pending ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" /> Checking live…
+                        </>
+                      ) : (
+                        <>
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-brand-500" /> Awaiting verdict
+                        </>
+                      )}
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -512,10 +730,45 @@ export function VerificationPipeline() {
 
               <ol className="grid gap-5 lg:grid-cols-6 lg:gap-2">
                 {STAGES.map((_, i) => (
-                  <StageNode key={i} i={i} state={stateOf(i)} detail={s.steps[i]?.detail} />
+                  <StageNode key={i} i={i} state={stateOf(i)} detail={s.error ? '—' : s.steps[i]?.detail} />
                 ))}
               </ol>
             </div>
+
+            <AnimatePresence initial={false}>
+              {finished && s.error && (
+                <motion.div
+                  key="err"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-7 flex flex-col gap-3 rounded-2xl border border-danger-200 dark:border-danger-800/70 bg-danger-50/70 dark:bg-danger-900/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-danger-700 dark:text-danger-300">{s.error}</p>
+                    <button
+                      type="button"
+                      onClick={() => runCustom(s.email)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-danger-300 dark:border-danger-700 px-3 py-1.5 text-xs font-semibold text-danger-700 dark:text-danger-300 hover:bg-white/60 dark:hover:bg-danger-900/40"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" /> Try again
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+              {finished && s.api && resolved >= s.steps.length && (
+                <motion.div
+                  key={`details-${s.api.email}`}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="overflow-hidden"
+                >
+                  <LiveDetails d={s.api} ms={s.ms ?? 0} />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* recent results feed */}
             <div className="mt-8 flex flex-col gap-3 border-t border-ink-200/70 dark:border-ink-800 pt-5 sm:flex-row sm:items-center">
@@ -541,7 +794,8 @@ export function VerificationPipeline() {
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${VERDICT[r.verdict].dot}`} />
                       <span className="max-w-[180px] truncate font-mono text-ink-600 dark:text-ink-300">{r.email}</span>
-                      <span className="font-semibold text-ink-900 dark:text-white">{VERDICT[r.verdict].label}</span>
+                      <span className="font-semibold text-ink-900 dark:text-white">{r.label}</span>
+                      {r.live && <Zap aria-label="live result" className="h-3 w-3 text-success-500" />}
                     </motion.li>
                   ))}
                 </AnimatePresence>

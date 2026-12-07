@@ -36,6 +36,29 @@ instead of rendered as a dead link:
 Pricing lives in `src/data/pricing.ts`; all other copy in `src/data/content.ts`.
 Paid prices are placeholders and are labelled as such on the page.
 
+## Live email validation
+
+Addresses typed into the demo are checked by the SaralMailer validation API
+(`relyonmails2.com/email_validation/api/v1/validate`). Browsers can't call that API
+directly (no CORS header), and the API key must not ship in a public site, so the page
+talks to a small proxy instead: **`server/public-validate.php`**.
+
+The proxy keeps the key in a file outside the web root, only answers this site's origins,
+rate-limits each visitor (10/min, 100/day) and strips internal ids from responses.
+
+Install on the API server (Plesk vhost `relyonmails2.com`):
+
+```bash
+# from this repo
+ssh relyonmails2-server 'mkdir -p httpdocs/saralmailer-api && cat > httpdocs/saralmailer-api/validate.php' < server/public-validate.php
+# key file — outside httpdocs, owner-only
+ssh relyonmails2-server 'umask 077; cat > .saralmailer_public_key'   # paste the key, then Ctrl-D
+```
+
+Then set the endpoint for builds: `VITE_VERIFY_API_URL` in `.github/workflows/deploy.yml`
+(`https://relyonmails2.com/saralmailer-api/validate.php`). Without it the demo falls back to
+the labelled in-browser simulation. Locally: `VITE_VERIFY_API_URL=… npm run dev`.
+
 ## Deploy
 
 Every push to `main` runs `.github/workflows/deploy.yml`: install → lint → type-check →

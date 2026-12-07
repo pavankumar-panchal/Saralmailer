@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Layers, ShieldCheck, SpellCheck, Timer, type LucideIcon } from 'lucide-react';
 import { useCountUp } from '@/hooks/useCountUp';
 import { requestVerify } from '@/lib/verify';
+import { LIVE_VALIDATION } from '@/lib/validateApi';
 
 type Status = 'valid' | 'invalid' | 'risky' | 'unknown';
 
@@ -104,7 +105,9 @@ export function HeroDashboard() {
             <StatChip icon={ShieldCheck} label="Checked today" value={processed.value.toLocaleString('en-IN')} valueRef={processed.ref} />
           </div>
           <p className="mt-3 text-[11px] leading-snug text-ink-500 dark:text-ink-400">
-            Demonstration figures — press Verify to watch the address run through the checks below.
+            {LIVE_VALIDATION
+              ? 'Press Verify to check the address live — results appear in the pipeline below.'
+              : 'Demonstration figures — press Verify to watch the address run through the checks below.'}
           </p>
         </div>
       </div>

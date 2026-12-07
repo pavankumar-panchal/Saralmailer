@@ -11,6 +11,11 @@ export type SiteConfig = {
   name: string;
   /** Public URL of this landing page (canonical / social sharing). */
   url: string;
+  /**
+   * Public proxy for live email validation (GET ?email=…). It holds the API key
+   * server-side and only answers this site's origin. null = demo stays a simulation.
+   */
+  verifyApiUrl: string | null;
   /** Web-app sign-up page, e.g. "https://app.saralmailer.com/signup". */
   signupUrl: string | null;
   /** Web-app login page, e.g. "https://app.saralmailer.com/login". */
@@ -33,6 +38,7 @@ export type SiteConfig = {
 export const site: SiteConfig = {
   name: 'SaralMailer',
   url: 'https://pavankumar-panchal.github.io/Saralmailer/',
+  verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || null,
   signupUrl: null,
   loginUrl: null,
   salesUrl: null,
