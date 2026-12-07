@@ -57,7 +57,14 @@ ssh relyonmails2-server 'umask 077; cat > .saralmailer_public_key'   # paste the
 
 Then set the endpoint for builds: `VITE_VERIFY_API_URL` in `.github/workflows/deploy.yml`
 (`https://relyonmails2.com/saralmailer-api/validate.php`). Without it the demo falls back to
-the labelled in-browser simulation. Locally: `VITE_VERIFY_API_URL=… npm run dev`.
+the labelled in-browser simulation.
+
+**Locally** no PHP is needed: put the key in `.env.local` (gitignored) and run `npm run dev`.
+
+```bash
+echo 'SARALMAILER_API_KEY=vk_live_…' > .env.local
+npm run dev   # /api/validate is forwarded to the API; the key stays in the Node dev server
+```
 
 ## Deploy
 
