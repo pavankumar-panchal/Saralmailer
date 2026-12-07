@@ -96,7 +96,7 @@ if ($key === '') {
 $url     = UPSTREAM . '?' . http_build_query(['email' => $email]);
 $headers = ['X-API-Key: ' . $key, 'Accept: application/json'];
 
-if (function_exists('curl_init')) {
+if (function_exists('curl_init') && function_exists('curl_exec')) {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -107,8 +107,28 @@ if (function_exists('curl_init')) {
     $body   = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     curl_close($ch);
+} elseif (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+    // curl_exec disabled AND allow_url_fopen off (hardened hosts): plain HTTP/1.0 over a TLS socket
+    $u    = parse_url($url);
+    $host = $u['host'];
+    $sock = @stream_socket_client('tls://' . $host . ':443', $errno, $errstr, 5, STREAM_CLIENT_CONNECT,
+        stream_context_create(['ssl' => ['peer_name' => $host, 'SNI_enabled' => true]]));
+    $body = false;
+    $status = 0;
+    if ($sock !== false) {
+        stream_set_timeout($sock, TIMEOUT_SECS);
+        fwrite($sock, 'GET ' . $u['path'] . '?' . $u['query'] . " HTTP/1.0\r\nHost: $host\r\n"
+            . implode("\r\n", $headers) . "\r\nUser-Agent: saralmailer-proxy\r\nConnection: close\r\n\r\n");
+        $raw = stream_get_contents($sock);
+        fclose($sock);
+        $split = is_string($raw) ? strpos($raw, "\r\n\r\n") : false;
+        if ($split !== false && preg_match('#^HTTP/\S+\s+(\d{3})#', $raw, $m)) {
+            $status = (int)$m[1];
+            $body   = substr($raw, $split + 4);
+        }
+    }
 } else {
-    // no curl extension: PHP's native HTTP stream wrapper
+    // curl missing or disabled: PHP's native HTTP stream wrapper
     $ctx  = stream_context_create(['http' => [
         'method'        => 'GET',
         'header'        => implode("\r\n", $headers),
