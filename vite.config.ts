@@ -7,21 +7,17 @@ const DEV_VERIFY_PATH = "/api/validate";
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  // Local live checks: `npm run dev` forwards /api/validate to the SaralMailer API and adds the
-  // key on the Node side (never in the browser bundle). Put SARALMAILER_API_KEY in .env.local.
+  // Live checks use the public proxy (3 free checks a day) everywhere, localhost included.
+  // For unlimited local testing put SARALMAILER_API_KEY in .env.local and run
+  //   VITE_VERIFY_API_URL=/api/validate npm run dev
+  // — the dev server then forwards /api/validate to the API and adds the key on the Node side.
   const devKey = command === "serve" ? env.SARALMAILER_API_KEY?.trim() : "";
-  const devProxy = Boolean(devKey) && !env.VITE_VERIFY_API_URL;
+  const devProxy = Boolean(devKey) && env.VITE_VERIFY_API_URL === DEV_VERIFY_PATH;
 
   return {
     // GitHub Pages serves the site from /<repo>/; the deploy workflow sets VITE_BASE.
     base: process.env.VITE_BASE ?? "/",
     plugins: [react()],
-    define: devProxy
-      ? {
-          "import.meta.env.VITE_VERIFY_API_URL":
-            JSON.stringify(DEV_VERIFY_PATH),
-        }
-      : {},
     server: devProxy
       ? {
           proxy: {

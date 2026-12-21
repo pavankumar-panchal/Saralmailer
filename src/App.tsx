@@ -10,7 +10,9 @@ import { Pricing } from './components/sections/Pricing';
 import { WhyChoose } from './components/sections/WhyChoose';
 import { Developers } from './components/sections/Developers';
 import { UseCases } from './components/sections/UseCases';
-import { Testimonials } from './components/sections/Testimonials';
+import { ResultGuide } from './components/sections/ResultGuide';
+import { AccessTiers } from './components/sections/AccessTiers';
+import { AccessDialog } from './components/ui/AccessDialog';
 import { Faq } from './components/sections/Faq';
 import { FinalCta } from './components/sections/FinalCta';
 import { ClickSpark } from './components/fx/ClickSpark';
@@ -48,6 +50,9 @@ function App() {
           <SectionBoundary name="VerificationPipeline">
             <VerificationPipeline />
           </SectionBoundary>
+          <SectionBoundary name="ResultGuide">
+            <ResultGuide />
+          </SectionBoundary>
           <SectionBoundary name="Features">
             <Features />
           </SectionBoundary>
@@ -57,20 +62,20 @@ function App() {
           <SectionBoundary name="ResultsDashboard">
             <ResultsDashboard />
           </SectionBoundary>
+          <SectionBoundary name="AccessTiers">
+            <AccessTiers />
+          </SectionBoundary>
           <SectionBoundary name="Pricing">
             <Pricing />
-          </SectionBoundary>
-          <SectionBoundary name="WhyChoose">
-            <WhyChoose />
           </SectionBoundary>
           <SectionBoundary name="Developers">
             <Developers />
           </SectionBoundary>
+          <SectionBoundary name="WhyChoose">
+            <WhyChoose />
+          </SectionBoundary>
           <SectionBoundary name="UseCases">
             <UseCases />
-          </SectionBoundary>
-          <SectionBoundary name="Testimonials">
-            <Testimonials />
           </SectionBoundary>
           <SectionBoundary name="Faq">
             <Faq />
@@ -80,6 +85,9 @@ function App() {
           </SectionBoundary>
         </main>
         <Footer />
+        <SectionBoundary name="AccessDialog">
+          <AccessDialog />
+        </SectionBoundary>
       </div>
     </MotionConfig>
   );

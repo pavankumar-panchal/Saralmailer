@@ -36,9 +36,6 @@ export function WhyChoose() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-xs text-ink-500 dark:text-ink-400">
-                Platform capabilities described above; no unsupported accuracy, uptime or speed guarantees are implied.
-              </p>
             </div>
           </Reveal>
 
@@ -49,8 +46,8 @@ export function WhyChoose() {
                 <div className="grid grid-cols-2 gap-4">
                   {[
                     { stat: '6', label: 'layered checks per address' },
-                    { stat: '4', label: 'clear status labels — no guesswork' },
-                    { stat: '1', label: 'clean CSV out of every job' },
+                    { stat: '5', label: 'status labels, each with a reason code' },
+                    { stat: '7', label: 'API endpoints — single, bulk and usage' },
                     { stat: '0', label: 'credit card needed to start' },
                   ].map((s) => (
                     <div key={s.label} className="rounded-2xl bg-ink-50 dark:bg-ink-950/60 p-5">

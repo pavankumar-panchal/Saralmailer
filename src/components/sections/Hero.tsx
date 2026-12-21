@@ -1,18 +1,18 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, CreditCard, Gauge, ShieldCheck, Code2 } from 'lucide-react';
+import { ArrowRight, CreditCard, KeyRound, ShieldCheck, Code2, Zap } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { HeroDashboard } from './HeroDashboard';
 import { Aurora } from '../fx/Aurora';
 import { BlurText } from '../fx/BlurText';
 import { Magnet } from '../fx/Magnet';
 import { TiltCard } from '../fx/TiltCard';
-import { signupHref } from '@/config/site';
+import { signupHref, site } from '@/config/site';
 
 const trustItems = [
-  { icon: CreditCard, label: 'No Credit Card Required' },
-  { icon: Gauge, label: 'Fast Verification' },
-  { icon: ShieldCheck, label: 'Secure Processing' },
-  { icon: Code2, label: 'Developer-Friendly API' },
+  { icon: Zap, label: `${site.freeChecksPerDay} free live checks a day` },
+  { icon: CreditCard, label: 'No credit card required' },
+  { icon: ShieldCheck, label: 'API key stays server-side' },
+  { icon: Code2, label: 'REST API + bulk lists' },
 ];
 
 export function Hero() {
@@ -67,14 +67,15 @@ export function Hero() {
               className="mt-8 flex flex-col sm:flex-row gap-3"
             >
               <Magnet>
-                <Button href={signupHref()} size="lg" className="group w-full sm:w-auto">
-                  Start Free – 100 Verifications Daily
+                <Button href={signupHref('free')} size="lg" className="group w-full sm:w-auto">
+                  <KeyRound className="h-4 w-4" />
+                  Get free API key
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </Button>
               </Magnet>
               <Magnet strength={6}>
-                <Button href="#developers" size="lg" variant="secondary" className="w-full sm:w-auto">
-                  Explore API
+                <Button href="#demo" size="lg" variant="secondary" className="w-full sm:w-auto">
+                  Try a live check
                 </Button>
               </Magnet>
             </motion.div>

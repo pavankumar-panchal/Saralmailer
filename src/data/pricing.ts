@@ -1,107 +1,106 @@
+import type { PlanId } from '@/lib/access';
+
+export type PlanLimits = {
+  /** Verification volume, e.g. "100 / day". */
+  checks: string;
+  /** API requests per minute. */
+  rpm: string;
+  /** API keys on the account. */
+  keys: string;
+  /** Largest bulk job. */
+  bulk: string;
+};
+
 export type PricingPlan = {
-  id: string;
+  id: PlanId;
   name: string;
   tagline: string;
   monthly: number | null; // null = custom pricing
   yearly: number | null;
   currency: string;
+  limits: PlanLimits;
   features: string[];
   cta: string;
   highlighted?: boolean;
   badge?: string;
-  note?: string;
 };
 
 /**
  * Central pricing configuration.
- * All paid prices and quotas below are illustrative design placeholders,
- * not confirmed official SaralMailer prices.
+ * Limits map 1:1 to what an admin sets on an API account (Reports → API): daily/monthly quota,
+ * requests per minute, number of keys and bulk job size. Paid prices are indicative until confirmed.
  */
 export const pricingPlans: PricingPlan[] = [
   {
     id: 'free',
     name: 'Free',
-    tagline: 'Get Started',
+    tagline: 'Try the API on real addresses',
     monthly: 0,
     yearly: 0,
     currency: '₹',
-    cta: 'Start Free',
+    cta: 'Get free account',
+    limits: { checks: '100 / day', rpm: '10 / min', keys: '1', bulk: '100' },
     features: [
-      '100 email verifications daily',
-      'Single email verification',
-      'Basic bulk verification',
-      'Disposable email detection',
-      'Role-based detection',
-      'Basic dashboard',
-      'Community & email support',
+      'Single checks in the dashboard and API',
+      'Syntax, domain, MX and SMTP checks',
+      'Typo suggestions (“did you mean”)',
+      'Disposable and role-based detection',
+      'Email support',
     ],
   },
   {
     id: 'starter',
     name: 'Starter',
-    tagline: 'For Individuals',
+    tagline: 'For individuals and small lists',
     monthly: 499,
     yearly: 4990,
     currency: '₹',
     cta: 'Choose Starter',
-    note: 'Illustrative placeholder price',
+    limits: { checks: '10,000 / mo', rpm: '60 / min', keys: '3', bulk: '25,000' },
     features: [
-      '10,000 email verifications / month',
       'Everything in Free',
-      'Bulk CSV upload',
-      'Advanced email validation',
-      'MX record checking',
-      'Typo detection',
+      'Bulk lists — CSV, TXT or JSON',
+      'Results as CSV or paged JSON',
+      'Usage endpoint and rate-limit headers',
       'Verification history',
-      'CSV export',
-      'Real-time API (standard limits)',
-      'Email support',
     ],
   },
   {
     id: 'professional',
     name: 'Professional',
-    tagline: 'For Growing Businesses',
+    tagline: 'For growing teams and products',
     monthly: 1499,
     yearly: 14990,
     currency: '₹',
     cta: 'Choose Professional',
     highlighted: true,
     badge: 'Most Popular',
-    note: 'Illustrative placeholder price',
+    limits: { checks: '50,000 / mo', rpm: '300 / min', keys: '10', bulk: '100,000' },
     features: [
-      '50,000 email verifications / month',
       'Everything in Starter',
-      'Advanced verification reports',
-      'Higher API rate limits',
-      'Priority processing',
-      'Multiple projects',
-      'API usage analytics',
-      'Webhooks',
-      'Team collaboration',
+      'Up to 3 bulk jobs running at once',
+      '30-day usage history per account',
       'Priority support',
     ],
   },
   {
     id: 'enterprise',
     name: 'Enterprise',
-    tagline: 'For Large Organizations',
+    tagline: 'For high volume and custom terms',
     monthly: null,
     yearly: null,
     currency: '₹',
-    cta: 'Contact Sales',
+    cta: 'Talk to us',
+    limits: { checks: 'Custom', rpm: 'Custom', keys: 'Custom', bulk: '500,000' },
     features: [
-      'Custom verification volume',
       'Everything in Professional',
-      'Dedicated account manager',
-      'Custom API limits',
-      'Custom integrations',
-      'Advanced security',
-      'Team management',
-      'Custom billing',
-      'Enterprise onboarding',
+      'Volume pricing and invoicing',
+      'Dedicated onboarding',
+      'Custom limits per key',
+      'Named account contact',
     ],
   },
 ];
 
-export const yearlyDiscountNote = 'Yearly billing shown as illustrative “2 months free” pricing.';
+export const yearlyDiscountNote = 'Yearly billing: pay for 10 months, get 12.';
+export const pricingNote = 'Paid prices are indicative and confirmed when your account is activated. All prices exclude GST.';

@@ -1,9 +1,8 @@
-import { useState, type FormEvent, type Ref } from 'react';
+import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Layers, ShieldCheck, SpellCheck, Timer, type LucideIcon } from 'lucide-react';
-import { useCountUp } from '@/hooks/useCountUp';
+import { Layers, ShieldCheck, SpellCheck, Timer, Trash2, Zap, type LucideIcon } from 'lucide-react';
 import { requestVerify } from '@/lib/verify';
-import { LIVE_VALIDATION } from '@/lib/validateApi';
+import { LIVE_VALIDATION, useFreeQuota } from '@/lib/validateApi';
 
 type Status = 'valid' | 'invalid' | 'risky' | 'unknown';
 
@@ -14,14 +13,14 @@ const statusMeta: Record<Status, { label: string; cls: string; dot: string }> = 
   unknown: { label: 'Unknown', cls: 'text-ink-600 dark:text-ink-300 bg-ink-100 dark:bg-ink-800/60 border-ink-200 dark:border-ink-700', dot: 'bg-ink-400' },
 };
 
-function StatChip({ icon: Icon, label, value, valueRef }: { icon: LucideIcon; label: string; value: string; valueRef?: Ref<HTMLSpanElement> }) {
+function StatChip({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-ink-200/80 dark:border-ink-700/80 bg-white/70 dark:bg-ink-900/70 px-3 py-2.5">
       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-brand text-white">
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <span ref={valueRef} className="block text-sm font-bold leading-none text-ink-900 dark:text-white tabular-nums">
+        <span className="block text-sm font-bold leading-none text-ink-900 dark:text-white tabular-nums">
           {value}
         </span>
         <div className="mt-1 truncate text-[10px] uppercase tracking-wide text-ink-500 dark:text-ink-400">{label}</div>
@@ -33,7 +32,7 @@ function StatChip({ icon: Icon, label, value, valueRef }: { icon: LucideIcon; la
 /** Hero product mock. "Verify" hands the address to the live pipeline demo below. */
 export function HeroDashboard() {
   const [input, setInput] = useState('priya.sharma@example.com');
-  const processed = useCountUp(48210, 2200);
+  const quota = useFreeQuota();
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -56,7 +55,8 @@ export function HeroDashboard() {
           <span className="h-2.5 w-2.5 rounded-full bg-danger-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-warning-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-success-400" />
-          <span className="ml-3 text-xs font-medium text-ink-500 dark:text-ink-400">app.saralmailer.com/verify</span>
+          <span className="ml-3 text-xs font-medium text-ink-500 dark:text-ink-400">SaralMailer · live check</span>
+
         </div>
 
         <div className="p-5 sm:p-6">
@@ -86,7 +86,7 @@ export function HeroDashboard() {
             </button>
           </form>
 
-          {/* the four outcomes every address resolves to */}
+          {/* the outcomes every address resolves to */}
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(Object.keys(statusMeta) as Status[]).map((s) => {
               const M = statusMeta[s];
@@ -101,13 +101,13 @@ export function HeroDashboard() {
 
           <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <StatChip icon={Layers} label="Per address" value="6 checks" />
-            <StatChip icon={Timer} label="Avg. check" value="1.8s" />
-            <StatChip icon={ShieldCheck} label="Checked today" value={processed.value.toLocaleString('en-IN')} valueRef={processed.ref} />
+            <StatChip icon={Timer} label="Typical answer" value="1–5 s" />
+            <StatChip icon={Zap} label="Free today" value={LIVE_VALIDATION ? `${quota.remaining} of ${quota.limit}` : 'Demo'} />
           </div>
           <p className="mt-3 text-[11px] leading-snug text-ink-500 dark:text-ink-400">
             {LIVE_VALIDATION
-              ? 'Press Verify to check the address live — results appear in the pipeline below.'
-              : 'Demonstration figures — press Verify to watch the address run through the checks below.'}
+              ? 'Press Verify to check the address live — the full result opens in the pipeline below.'
+              : 'Press Verify to watch the address run through the checks below.'}
           </p>
         </div>
       </div>
@@ -135,9 +135,14 @@ export function HeroDashboard() {
         animate={{ y: [0, 10, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
       >
-        <div className="glass-card rounded-2xl px-4 py-3 shadow-lift">
-          <div className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">List cleaned</div>
-          <div className="text-lg font-bold text-gradient">50,000 rows</div>
+        <div className="glass-card flex items-center gap-3 rounded-2xl px-4 py-3 shadow-lift">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-fuchsia-50 dark:bg-fuchsia-950/60 text-fuchsia-600 dark:text-fuchsia-400">
+            <Trash2 className="h-4 w-4" />
+          </span>
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">Disposable blocked</div>
+            <div className="font-mono text-xs font-semibold text-ink-900 dark:text-white">mailinator.com</div>
+          </div>
         </div>
       </motion.div>
     </motion.div>

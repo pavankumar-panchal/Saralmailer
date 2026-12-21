@@ -4,7 +4,7 @@
  * Any value left as `null` is treated as "not available yet":
  *   • footer links and social icons with `null` are hidden (no dead links)
  *   • the Login button is hidden while `loginUrl` is null
- *   • sign-up CTAs fall back to the on-page live demo (`#demo`)
+ *   • sign-up CTAs open the on-page "Get API access" request form until `signupUrl` is set
  *   • "Read API documentation" is hidden while `docsUrl` is null
  */
 export type SiteConfig = {
@@ -16,6 +16,14 @@ export type SiteConfig = {
    * server-side and only answers this site's origin. null = demo stays a simulation.
    */
   verifyApiUrl: string | null;
+  /** Base URL of the public validation API (shown in the Developers section). */
+  apiBaseUrl: string;
+  /** Free live checks a visitor gets per day on this page (enforced by the proxy; shown in the UI). */
+  freeChecksPerDay: number;
+  /** Daily checks on a free account (shown in CTAs; set per account by an admin). */
+  freeAccountDaily: number;
+  /** Where access requests and support mail go. */
+  contactEmail: string;
   /** Web-app sign-up page, e.g. "https://app.saralmailer.com/signup". */
   signupUrl: string | null;
   /** Web-app login page, e.g. "https://app.saralmailer.com/login". */
@@ -38,9 +46,14 @@ export type SiteConfig = {
 export const site: SiteConfig = {
   name: 'SaralMailer',
   url: 'https://pavankumar-panchal.github.io/Saralmailer/',
-  verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || null,
+  verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
+  apiBaseUrl: 'https://relyonmails2.com/email_validation/api/v1',
+  freeChecksPerDay: 3,
+  freeAccountDaily: 100,
+  contactEmail: 'support@relyonmails2.com',
+  // no self-service sign-up yet: CTAs open the on-page access request (see ACCESS_HASH)
   signupUrl: null,
-  loginUrl: null,
+  loginUrl: 'https://relyonmails2.com/email_validation/login',
   salesUrl: null,
   docsUrl: null,
   blogUrl: null,
@@ -54,11 +67,13 @@ export const site: SiteConfig = {
   },
 };
 
-/** Section the sign-up CTAs scroll to until a real sign-up URL is configured. */
-export const DEMO_ANCHOR = '#demo';
+/** Hash that opens the "Get API access" dialog; `#get-access/<plan>` pre-selects a plan. */
+export const ACCESS_HASH = '#get-access';
 
-export const signupHref = () => site.signupUrl ?? DEMO_ANCHOR;
-export const salesHref = () => site.salesUrl ?? signupHref();
+export const signupHref = (plan?: string) => site.signupUrl ?? (plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH);
+export const salesHref = () => site.salesUrl ?? signupHref('enterprise');
+export const mailtoHref = (subject: string, body = '') =>
+  `mailto:${site.contactEmail}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 
 /** True for links that leave this page — they open in a new tab with safe rel attributes. */
 export const isExternal = (href: string) => /^https?:\/\//.test(href);

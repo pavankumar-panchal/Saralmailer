@@ -4,6 +4,9 @@ import {
   AlertTriangle,
   ArrowRight,
   Braces,
+  Clock,
+  KeyRound,
+  LogIn,
   Check,
   CheckCircle2,
   Globe,
@@ -24,7 +27,9 @@ import {
 } from 'lucide-react';
 import { useInView } from '@/hooks/useFx';
 import { VERIFY_EVENT } from '@/lib/verify';
-import { LIVE_VALIDATION, humanize, validateEmail, type ApiResult } from '@/lib/validateApi';
+import { LIVE_VALIDATION, humanize, isCached, untilText, useFreeQuota, validateEmail, type ApiResult, type FreeQuota } from '@/lib/validateApi';
+import { externalProps, signupHref, site } from '@/config/site';
+import { LimitArt, QuotaRing } from '../svg/Art';
 
 /* ───────────────────────── data (illustrative simulation) ───────────────────────── */
 
@@ -50,6 +55,8 @@ type Scenario = {
   live?: boolean;
   pending?: boolean;
   error?: string;
+  /** Free daily live checks are used up. */
+  limit?: boolean;
   /** Verdict text from the API, e.g. "Do not mail". */
   label?: string;
   /** Why, from the API's sub-status, e.g. "Role based". */
@@ -372,6 +379,72 @@ function LiveDetails({ d, ms }: { d: ApiResult; ms: number }) {
   );
 }
 
+/* ───────────────────────── free checks ───────────────────────── */
+
+function QuotaMeter({ q }: { q: FreeQuota }) {
+  const left = q.remaining;
+  return (
+    <div className="mb-7 -mt-3 flex flex-col gap-3 rounded-2xl border border-ink-200/80 dark:border-ink-800 bg-gradient-to-r from-brand-50/80 via-white to-accent-50/60 dark:from-brand-950/40 dark:via-ink-900 dark:to-accent-950/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        <QuotaRing limit={q.limit} remaining={left} size={40} />
+        <div className="text-sm">
+          <div className="font-semibold text-ink-900 dark:text-white">
+            {left > 0 ? `${left} of ${q.limit} free live checks left today` : 'Free live checks used for today'}
+          </div>
+          <div className="text-xs text-ink-500 dark:text-ink-400">
+            {left > 0
+              ? 'Samples replay without using checks. Re-checking an address is free.'
+              : `Resets in ${untilText(q.resetAt)}. Samples still replay.`}
+          </div>
+        </div>
+      </div>
+      <a
+        href={signupHref('free')}
+        className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300 transition hover:bg-white/70 dark:hover:bg-ink-800 sm:self-auto"
+      >
+        <KeyRound className="h-3.5 w-3.5" /> Get {site.freeAccountDaily}/day with a free account
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </a>
+    </div>
+  );
+}
+
+function LimitPanel({ q }: { q: FreeQuota }) {
+  return (
+    <div className="mt-7 grid items-center gap-6 overflow-hidden rounded-2xl border border-brand-200/80 dark:border-brand-900/70 bg-gradient-to-br from-brand-50 via-white to-accent-50 dark:from-brand-950/50 dark:via-ink-900 dark:to-accent-950/40 p-5 sm:grid-cols-[150px_1fr] sm:p-6">
+      <LimitArt className="mx-auto w-32 sm:w-full" />
+      <div>
+        <h3 className="text-lg font-bold text-ink-900 dark:text-white">You've used today's {q.limit} free live checks</h3>
+        <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">
+          A free account gives you <strong>{site.freeAccountDaily} checks a day</strong>, an API key and bulk lists on paid plans.
+          Or come back in <span className="font-semibold tabular-nums">{untilText(q.resetAt)}</span>.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={signupHref('free')}
+            className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition hover:brightness-110"
+          >
+            <KeyRound className="h-4 w-4" /> Get free account
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          {site.loginUrl && (
+            <a
+              href={site.loginUrl}
+              {...externalProps(site.loginUrl)}
+              className="inline-flex items-center gap-2 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 px-4 py-2.5 text-sm font-semibold text-ink-800 dark:text-ink-100 transition hover:border-brand-300"
+            >
+              <LogIn className="h-4 w-4" /> Log in
+            </a>
+          )}
+          <a href="#pricing" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+            See plans
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ───────────────────────── section ───────────────────────── */
 
 type Phase = 'typing' | 'running' | 'done';
@@ -396,6 +469,7 @@ export function VerificationPipeline() {
   const [draft, setDraft] = useState('');
   const runId = useRef(0);
   const liveRun = useRef(0);
+  const quota = useFreeQuota();
 
   // a visitor-typed address takes over; auto-play resumes when a sample chip is picked
   const s = custom ?? SCENARIOS[sc];
@@ -429,6 +503,14 @@ export function VerificationPipeline() {
       return;
     }
 
+    // out of free checks: show the upgrade panel without a request (repeats are still free)
+    if (quota.remaining <= 0 && !isCached(email)) {
+      setCustom({ email, verdict: 'unknown', steps: [], live: true, limit: true });
+      setTyped(email.length);
+      setPhase('done');
+      return;
+    }
+
     // fire the request first; the typing animation runs while it is in flight
     const request = validateEmail(email);
     setCustom({ email, verdict: 'unknown', steps: [], live: true, pending: true });
@@ -439,7 +521,7 @@ export function VerificationPipeline() {
     if (token !== liveRun.current) return; // a newer run took over
     if (!out.ok) {
       if (out.error === 'superseded') return;
-      setCustom({ email, verdict: 'unknown', steps: [], live: true, error: out.error });
+      setCustom({ email, verdict: 'unknown', steps: [], live: true, ...(out.limit ? { limit: true } : { error: out.error }) });
       setTyped(email.length);
       setPhase('done');
       return;
@@ -509,7 +591,7 @@ export function VerificationPipeline() {
   }, [inView, reduce, phase, typed, resolved, sc, custom]);
 
   const stateOf = (i: number): NodeState => {
-    if (s.error) return 'skip';
+    if (s.error || s.limit) return 'skip';
     if (i < resolved) return s.steps[i].r;
     if (phase === 'running' && i === resolved) return 'active';
     if (phase === 'done') return 'skip';
@@ -549,9 +631,9 @@ export function VerificationPipeline() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-success-500" />
               </span>
               Verification pipeline
-              {s.live ? (
+              {LIVE_VALIDATION ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-success-300 dark:border-success-700/70 bg-success-50 dark:bg-success-900/30 px-2 py-0.5 text-[10px] normal-case tracking-normal text-success-700 dark:text-success-300">
-                  <Zap className="h-3 w-3" /> live · SaralMailer API
+                  <Zap className="h-3 w-3" /> Live · SaralMailer API
                 </span>
               ) : (
                 <span className="rounded-full border border-ink-200 dark:border-ink-700 px-2 py-0.5 text-[10px] normal-case tracking-normal">
@@ -559,7 +641,8 @@ export function VerificationPipeline() {
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Replay a sample address">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Replay a sample address">
+              <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-ink-400 dark:text-ink-500">Samples</span>
               {SCENARIOS.map((x, i) => (
                 <button
                   key={x.email}
@@ -613,19 +696,32 @@ export function VerificationPipeline() {
                 )}
               </button>
             </form>
+            {LIVE_VALIDATION && <QuotaMeter q={quota} />}
 
             {/* address being checked + verdict */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">
                   {finished ? 'Checked' : 'Checking'}
+                  {LIVE_VALIDATION && !s.live && (
+                    <span className="rounded-full border border-ink-200 dark:border-ink-700 px-2 py-0.5 text-[10px] normal-case tracking-normal text-ink-500 dark:text-ink-400">
+                      sample replay · simulated
+                    </span>
+                  )}
+                  {s.live && finished && !s.error && !s.limit && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-50 dark:bg-success-900/30 px-2 py-0.5 text-[10px] normal-case tracking-normal text-success-700 dark:text-success-300">
+                      <Zap className="h-3 w-3" /> live result
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 flex h-8 items-center font-mono text-lg sm:text-2xl font-semibold text-ink-900 dark:text-white">
                   <span className="truncate">{s.email.slice(0, typed)}</span>
                   {phase === 'typing' && <span aria-hidden className="ml-0.5 inline-block h-6 w-[2px] animate-pulse bg-brand-500" />}
                 </div>
                 <span className="sr-only" aria-live="polite">
-                  {s.error
+                  {s.limit
+                    ? `Free live checks used for today. Resets in ${untilText(quota.resetAt)}.`
+                    : s.error
                     ? `${s.email}: ${s.error}`
                     : finished
                       ? `${s.email}: ${verdictText}${s.reason ? `, ${s.reason}` : ''}${s.suggestion ? `. Did you mean ${s.suggestion}?` : ''}`
@@ -635,7 +731,17 @@ export function VerificationPipeline() {
 
               <div className="flex min-h-[52px] shrink-0 flex-col items-start gap-1.5 sm:items-end">
                 <AnimatePresence mode="wait">
-                  {finished && s.error ? (
+                  {finished && s.limit ? (
+                    <motion.span
+                      key="limit"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/50 px-3.5 py-1.5 text-sm font-bold text-brand-700 dark:text-brand-300"
+                    >
+                      <Clock className="h-4 w-4" /> Daily free limit reached
+                    </motion.span>
+                  ) : finished && s.error ? (
                     <motion.span
                       key="error"
                       initial={{ opacity: 0, y: 6 }}
@@ -730,12 +836,23 @@ export function VerificationPipeline() {
 
               <ol className="grid gap-5 lg:grid-cols-6 lg:gap-2">
                 {STAGES.map((_, i) => (
-                  <StageNode key={i} i={i} state={stateOf(i)} detail={s.error ? '—' : s.steps[i]?.detail} />
+                  <StageNode key={i} i={i} state={stateOf(i)} detail={s.error || s.limit ? '—' : s.steps[i]?.detail} />
                 ))}
               </ol>
             </div>
 
             <AnimatePresence initial={false}>
+              {finished && s.limit && (
+                <motion.div
+                  key="limit"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <LimitPanel q={quota} />
+                </motion.div>
+              )}
               {finished && s.error && (
                 <motion.div
                   key="err"

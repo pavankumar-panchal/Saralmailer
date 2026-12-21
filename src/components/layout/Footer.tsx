@@ -1,6 +1,6 @@
-import { Linkedin, Youtube, type LucideIcon } from 'lucide-react';
+import { Linkedin, Mail, Youtube, type LucideIcon } from 'lucide-react';
 import { Logo } from './Logo';
-import { externalProps, site } from '@/config/site';
+import { externalProps, mailtoHref, signupHref, site } from '@/config/site';
 
 type FooterLink = { label: string; href: string | null };
 
@@ -10,23 +10,25 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Live Demo', href: '#demo' },
       { label: 'Features', href: '#features' },
-      { label: 'How It Works', href: '#how-it-works' },
+      { label: 'Result Guide', href: '#results-guide' },
       { label: 'Pricing', href: '#pricing' },
     ],
   },
   {
-    title: 'Resources',
+    title: 'Developers',
     links: [
-      { label: 'API Documentation', href: site.docsUrl ?? '#developers' },
+      { label: 'API Reference', href: site.docsUrl ?? '#developers' },
+      { label: 'Get API Key', href: signupHref('free') },
+      { label: 'Log In', href: site.loginUrl },
       { label: 'FAQ', href: '#faq' },
-      { label: 'Blog', href: site.blogUrl },
     ],
   },
   {
     title: 'Company',
     links: [
       { label: 'About Us', href: site.aboutUrl },
-      { label: 'Contact', href: site.contactUrl },
+      { label: 'Contact', href: site.contactUrl ?? mailtoHref('Hello SaralMailer') },
+      { label: 'Blog', href: site.blogUrl },
       { label: 'Privacy Policy', href: site.privacyUrl },
       { label: 'Terms & Conditions', href: site.termsUrl },
     ],
@@ -54,6 +56,12 @@ export function Footer() {
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-500 dark:text-ink-400">
               Intelligent email verification and list cleaning — protect your sender reputation and reach real customers.
             </p>
+            <a
+              href={`mailto:${site.contactEmail}`}
+              className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-ink-600 dark:text-ink-300 transition-colors hover:text-brand-600 dark:hover:text-brand-400"
+            >
+              <Mail className="h-4 w-4" /> {site.contactEmail}
+            </a>
             {liveSocials.length > 0 && (
               <div className="mt-6 flex items-center gap-3">
                 {liveSocials.map((s) => (

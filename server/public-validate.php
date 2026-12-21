@@ -3,12 +3,19 @@
  * SaralMailer landing page → validation API proxy.
  *
  * Lets the public landing page (GitHub Pages) run live checks without exposing the API key:
- *   • the key is read from a file OUTSIDE the web root (see KEY_FILE) — never sent to browsers
+ *   • the key is read from a file OUTSIDE the web root (KEY_FILE) — never sent to browsers
  *   • only the allowed origins below get CORS access
- *   • each visitor IP is rate-limited (per minute and per day)
+ *   • every visitor (IP) gets a few FREE live checks per day (default 3, reset at midnight IST);
+ *     re-checking an address already checked today is free, and checks that fail upstream are refunded
+ *   • a short burst limit per minute stops scripted abuse
  *
- * Request:  GET public-validate.php?email=name@example.com
- * Response: the validation API's JSON, unchanged (minus internal ids).
+ * Optional settings file (outside the web root, JSON), so limits change without editing code:
+ *   ~/.saralmailer_public.json   {"free_per_day": 3, "per_minute": 10, "paused": false}
+ *
+ * Request:  GET validate.php?email=name@example.com
+ * Response: the validation API's JSON (minus internal ids), plus headers
+ *           X-Free-Limit / X-Free-Remaining / X-Free-Reset (unix time of the next reset).
+ * Errors:   {"error": {"code": "...", "message": "..."}}; free_limit_reached also carries limit + reset_at.
  */
 
 declare(strict_types=1);
@@ -19,19 +26,24 @@ const ALLOWED_ORIGINS = [
     'http://localhost:4173',
 ];
 const UPSTREAM      = 'https://relyonmails2.com/email_validation/api/v1/validate';
-const KEY_FILE      = __DIR__ . '/../../.saralmailer_public_key'; // outside public_html
-const LIMIT_MINUTE  = 10;
-const LIMIT_DAY     = 100;
-const RATE_DIR      = __DIR__ . '/../../.saralmailer_rate';       // outside public_html
+const KEY_FILE      = __DIR__ . '/../../.saralmailer_public_key';   // outside the web root
+const SETTINGS_FILE = __DIR__ . '/../../.saralmailer_public.json';  // optional, outside the web root
+const RATE_DIR      = __DIR__ . '/../../.saralmailer_rate';         // outside the web root
 const TIMEOUT_SECS  = 20;
+const TZ            = 'Asia/Kolkata';
+
+$settings = is_readable(SETTINGS_FILE) ? (json_decode((string)file_get_contents(SETTINGS_FILE), true) ?: []) : [];
+$FREE_PER_DAY = max(0, (int)($settings['free_per_day'] ?? 3));
+$PER_MINUTE   = max(1, (int)($settings['per_minute'] ?? 10));
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
 header('Vary: Origin');
 
-function fail(int $code, string $codeName, string $message): void {
+function fail(int $code, string $codeName, string $message, array $extra = []): void {
     http_response_code($code);
-    echo json_encode(['error' => ['code' => $codeName, 'message' => $message]]);
+    echo json_encode(['error' => ['code' => $codeName, 'message' => $message] + $extra], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -44,14 +56,19 @@ if ($origin !== '') {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Methods: GET, OPTIONS');
     header('Access-Control-Allow-Headers: Accept');
+    header('Access-Control-Expose-Headers: X-Free-Limit, X-Free-Remaining, X-Free-Reset, Retry-After');
     header('Access-Control-Max-Age: 86400');
 }
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+if ($method !== 'GET') {
     fail(405, 'method_not_allowed', 'Use GET.');
+}
+if (!empty($settings['paused'])) {
+    fail(503, 'paused', 'Live checks on this page are paused for maintenance. Please try again later.');
 }
 
 // ── input ─────────────────────────────────────────────────────────────
@@ -59,37 +76,101 @@ $email = trim((string)($_GET['email'] ?? ''));
 if ($email === '' || strlen($email) > 254) {
     fail(400, 'invalid_request', 'Provide an email address (max 254 characters).');
 }
+// A malformed address is answered by the API's syntax check alone (no mail server is asked),
+// so it does not use up one of the visitor's free checks.
+$countable = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+$emailHash = substr(hash('sha256', strtolower($email)), 0, 16);
 
-// ── rate limit per IP (fixed windows, file-backed) ────────────────────
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+// ── free daily checks + burst limit per IP (file-backed, locked) ──────
+$tz       = new DateTimeZone(TZ);
+$today    = (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+$resetAt  = (new DateTimeImmutable('tomorrow', $tz))->getTimestamp();
+$ip       = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 if (!is_dir(RATE_DIR)) {
     @mkdir(RATE_DIR, 0700, true);
 }
 $rateFile = RATE_DIR . '/' . hash('sha256', $ip) . '.json';
-$fh = @fopen($rateFile, 'c+');
-if ($fh !== false && flock($fh, LOCK_EX)) {
-    $now   = time();
+
+/** Runs $fn on this visitor's state under an exclusive lock and saves what it returns. */
+function with_state(string $file, callable $fn) {
+    $fh = @fopen($file, 'c+');
+    if ($fh === false || !flock($fh, LOCK_EX)) {
+        return $fn(null);           // storage unavailable: let the check through rather than fail the visitor
+    }
     $state = json_decode((string)stream_get_contents($fh), true) ?: [];
-    $min   = intdiv($now, 60);
-    $day   = intdiv($now, 86400);
-    if (($state['min'] ?? -1) !== $min) { $state['min'] = $min; $state['mc'] = 0; }
-    if (($state['day'] ?? -1) !== $day) { $state['day'] = $day; $state['dc'] = 0; }
-    $limited = $state['mc'] >= LIMIT_MINUTE || $state['dc'] >= LIMIT_DAY;
-    if (!$limited) { $state['mc']++; $state['dc']++; }
+    [$state, $result] = $fn($state);
     ftruncate($fh, 0);
     rewind($fh);
     fwrite($fh, json_encode($state));
     flock($fh, LOCK_UN);
     fclose($fh);
-    if ($limited) {
-        header('Retry-After: ' . ($state['mc'] >= LIMIT_MINUTE ? 60 - ($now % 60) : 86400 - ($now % 86400)));
+    return $result;
+}
+
+function free_headers(int $limit, int $used, int $resetAt): void {
+    header('X-Free-Limit: ' . $limit);
+    header('X-Free-Remaining: ' . max(0, $limit - $used));
+    header('X-Free-Reset: ' . $resetAt);
+}
+
+$gate = with_state($rateFile, function (?array $s) use ($today, $emailHash, $countable, $FREE_PER_DAY, $PER_MINUTE) {
+    if ($s === null) return ['ok' => true, 'used' => 0, 'charged' => false];
+    $min = intdiv(time(), 60);
+    if (($s['min'] ?? -1) !== $min) { $s['min'] = $min; $s['mc'] = 0; }
+    if (($s['day'] ?? '') !== $today) { $s['day'] = $today; $s['used'] = 0; $s['seen'] = []; }
+    $s['seen'] = $s['seen'] ?? [];
+    if ($s['mc'] >= $PER_MINUTE) {
+        return [$s, ['ok' => false, 'why' => 'burst', 'used' => $s['used']]];
+    }
+    $s['mc']++;
+    $repeat = in_array($emailHash, $s['seen'], true);
+    if (!$countable || $repeat) {
+        return [$s, ['ok' => true, 'used' => $s['used'], 'charged' => false]];
+    }
+    if ($s['used'] >= $FREE_PER_DAY) {
+        return [$s, ['ok' => false, 'why' => 'daily', 'used' => $s['used']]];
+    }
+    $s['used']++;
+    $s['seen'][] = $emailHash;
+    $s['seen'] = array_slice($s['seen'], -50);
+    return [$s, ['ok' => true, 'used' => $s['used'], 'charged' => true]];
+});
+
+free_headers($FREE_PER_DAY, $gate['used'], $resetAt);
+if (!$gate['ok']) {
+    if ($gate['why'] === 'burst') {
+        header('Retry-After: ' . (60 - time() % 60));
         fail(429, 'rate_limited', 'Too many checks in a short time — please wait a minute and try again.');
+    }
+    header('Retry-After: ' . max(1, $resetAt - time()));
+    fail(429, 'free_limit_reached',
+        "You've used today's $FREE_PER_DAY free live checks. Create a free account for 100 checks a day, or come back tomorrow.",
+        ['limit' => $FREE_PER_DAY, 'reset_at' => $resetAt]);
+}
+
+/** Gives the free check back when the upstream call did not produce an answer. */
+$refund = function () use ($gate, $rateFile, $emailHash, $today, $FREE_PER_DAY, $resetAt): void {
+    if (empty($gate['charged'])) return;
+    $used = with_state($rateFile, function (?array $s) use ($emailHash, $today) {
+        if ($s === null || ($s['day'] ?? '') !== $today) return [$s ?? [], 0];
+        $s['used'] = max(0, (int)$s['used'] - 1);
+        $s['seen'] = array_values(array_diff($s['seen'] ?? [], [$emailHash]));
+        return [$s, $s['used']];
+    });
+    free_headers($FREE_PER_DAY, (int)$used, $resetAt);
+};
+
+// occasional clean-up of visitors not seen for two days
+if (random_int(1, 200) === 1) {
+    foreach (glob(RATE_DIR . '/*.json') ?: [] as $f) {
+        if (@filemtime($f) < time() - 2 * 86400) @unlink($f);
     }
 }
 
 // ── upstream call ─────────────────────────────────────────────────────
 $key = is_readable(KEY_FILE) ? trim((string)file_get_contents(KEY_FILE)) : '';
 if ($key === '') {
+    $refund();
     fail(500, 'not_configured', 'Live validation is temporarily unavailable.');
 }
 
@@ -145,19 +226,26 @@ if (function_exists('curl_init') && function_exists('curl_exec')) {
 }
 
 if ($body === false || $status === 0) {
+    $refund();
     fail(502, 'upstream_unavailable', 'The validation service did not respond. Please try again.');
 }
 $data = json_decode((string)$body, true);
 if (!is_array($data)) {
+    $refund();
     fail(502, 'upstream_bad_response', 'The validation service returned an unexpected response.');
 }
 if ($status >= 400) {
     // never relay upstream auth/billing details to the public
+    $refund();
     fail($status === 429 ? 429 : 502, 'upstream_error', $status === 429
         ? 'The service is busy — please try again shortly.'
         : 'The validation service could not complete this check.');
 }
+if ($status === 202 || !isset($data['status']) || $data['status'] === 'processing') {
+    // the engine is still working on it (slow mail server): not an answer, so not a used check
+    $refund();
+    fail(504, 'still_processing', 'This mail server is slow to answer. Please try again in a few seconds.');
+}
 
 unset($data['id'], $data['stored_at']);
-header('Cache-Control: private, max-age=300');
 echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

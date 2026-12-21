@@ -1,10 +1,10 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, KeyRound } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Reveal } from '../ui/Reveal';
 import { Aurora } from '../fx/Aurora';
 import { BlurText } from '../fx/BlurText';
 import { Magnet } from '../fx/Magnet';
-import { signupHref } from '@/config/site';
+import { signupHref, site } from '@/config/site';
 
 export function FinalCta() {
   return (
@@ -31,18 +31,21 @@ export function FinalCta() {
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Magnet>
-                <Button href={signupHref()} size="lg" className="group w-full sm:w-auto">
-                  Start Free
+                <Button href={signupHref('free')} size="lg" className="group w-full sm:w-auto">
+                  <KeyRound className="h-4 w-4" />
+                  Get free API key
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </Button>
               </Magnet>
               <Magnet strength={6}>
-                <Button href="#pricing" size="lg" variant="secondary" className="w-full sm:w-auto">
-                  Explore Pricing
+                <Button href="#demo" size="lg" variant="secondary" className="w-full sm:w-auto">
+                  Try a live check
                 </Button>
               </Magnet>
             </div>
-            <p className="mt-6 text-xs text-ink-500 dark:text-ink-400">No credit card required. 100 free verifications every day.</p>
+            <p className="mt-6 text-xs text-ink-500 dark:text-ink-400">
+              {site.freeChecksPerDay} free live checks a day without an account · {site.freeAccountDaily} a day with a free account · No credit card
+            </p>
           </div>
         </Reveal>
       </div>

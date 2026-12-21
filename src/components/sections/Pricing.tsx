@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Sparkles, Info } from 'lucide-react';
-import { pricingPlans, yearlyDiscountNote } from '@/data/pricing';
+import { Check, Sparkles, Info, Zap, Gauge, KeyRound, Layers } from 'lucide-react';
+import { pricingNote, pricingPlans, yearlyDiscountNote } from '@/data/pricing';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Reveal } from '../ui/Reveal';
-import { externalProps, salesHref, signupHref } from '@/config/site';
+import { salesHref, signupHref, site } from '@/config/site';
 
 function priceLabel(plan: (typeof pricingPlans)[number], yearly: boolean) {
   if (plan.monthly === null) return { amount: 'Custom', suffix: '' };
@@ -23,7 +23,7 @@ export function Pricing() {
           <SectionHeading
             eyebrow="Pricing"
             title="Simple plans that scale with your list"
-            description="Start free with 100 verifications a day. Upgrade when your volume grows. Paid prices shown are illustrative design placeholders, not confirmed official prices."
+            description={`Every plan is an API account with its own keys and limits. Start with ${site.freeAccountDaily} free checks a day and move up when your volume grows.`}
           />
         </Reveal>
 
@@ -94,12 +94,29 @@ export function Pricing() {
                     </motion.span>
                     {suffix && <span className="text-sm text-ink-500 dark:text-ink-400">{suffix}</span>}
                   </div>
-                  {plan.note && <p className="mt-1 text-[11px] italic text-ink-500 dark:text-ink-400">{plan.note}</p>}
+
+                  <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-200/80 dark:border-ink-700/80 bg-ink-200/80 dark:bg-ink-700/80">
+                    {(
+                      [
+                        [Zap, 'Checks', plan.limits.checks],
+                        [Gauge, 'Requests', plan.limits.rpm],
+                        [KeyRound, 'API keys', plan.limits.keys],
+                        [Layers, 'Bulk job', plan.limits.bulk],
+                      ] as const
+                    ).map(([Icon, k, v]) => (
+                      <div key={k} className="bg-ink-50/80 dark:bg-ink-950/60 px-3 py-2.5">
+                        <dt className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500 dark:text-ink-400">
+                          <Icon className="h-3 w-3" /> {k}
+                        </dt>
+                        <dd className="mt-0.5 text-sm font-bold tabular-nums text-ink-900 dark:text-white">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
 
                   <ul className="mt-6 flex-1 space-y-2.5">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2.5 text-sm text-ink-600 dark:text-ink-300">
-                        <span className={`mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full ${plan.highlighted ? 'bg-brand-100 dark:bg-brand-900' : 'bg-success-100 dark:bg-success-900/50'}`}>
+                        <span className={`mt-0.5 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${plan.highlighted ? 'bg-brand-100 dark:bg-brand-900' : 'bg-success-100 dark:bg-success-900/50'}`}>
                           <Check className={`h-3 w-3 ${plan.highlighted ? 'text-brand-600 dark:text-brand-400' : 'text-success-600 dark:text-success-400'}`} strokeWidth={3} />
                         </span>
                         {f}
@@ -108,8 +125,7 @@ export function Pricing() {
                   </ul>
 
                   <a
-                    href={plan.monthly === null ? salesHref() : signupHref()}
-                    {...externalProps(plan.monthly === null ? salesHref() : signupHref())}
+                    href={plan.monthly === null ? salesHref() : signupHref(plan.id)}
                     className={`mt-8 block w-full rounded-xl px-5 py-3 text-center text-sm font-semibold transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 ${
                       plan.highlighted
                         ? 'bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-glow hover:brightness-110'
@@ -123,6 +139,14 @@ export function Pricing() {
             );
           })}
         </div>
+
+        <Reveal delay={0.1}>
+          <p className="mt-10 text-center text-xs text-ink-500 dark:text-ink-400">
+            Not ready to sign up? Run {site.freeChecksPerDay} live checks a day in the{' '}
+            <a href="#demo" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">demo above</a> — no account needed.
+            <span className="mt-1 block">{pricingNote}</span>
+          </p>
+        </Reveal>
       </div>
     </section>
   );

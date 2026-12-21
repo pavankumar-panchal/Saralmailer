@@ -26,15 +26,17 @@ instead of rendered as a dead link:
 
 | Field                     | Used by                                                    |
 | ------------------------- | ---------------------------------------------------------- |
-| `signupUrl`               | Every "Start Free" / plan button (falls back to the live demo) |
-| `loginUrl`                | Navbar **Login** (hidden until set)                        |
-| `salesUrl`                | Enterprise **Contact Sales** (falls back to sign-up)       |
+| `signupUrl`               | Every "Get API key" / plan button. While `null` they open the on-page **Get API access** form (`#get-access/<plan>`), which emails the request to `contactEmail` |
+| `loginUrl`                | Navbar **Log in** → the SaralMailer app login              |
+| `contactEmail`            | Access requests, footer contact                            |
+| `freeChecksPerDay`, `freeAccountDaily` | Numbers shown in the UI (the proxy enforces the first) |
+| `salesUrl`                | Enterprise **Talk to us** (falls back to the access form)  |
 | `docsUrl`                 | **Read API Documentation** button and footer link          |
 | `blogUrl`, `aboutUrl`, `contactUrl`, `privacyUrl`, `termsUrl` | Footer links |
 | `social.linkedin`, `social.youtube` | Footer social icons                              |
 
-Pricing lives in `src/data/pricing.ts`; all other copy in `src/data/content.ts`.
-Paid prices are placeholders and are labelled as such on the page.
+Pricing and per-plan API limits live in `src/data/pricing.ts`; all other copy in `src/data/content.ts`.
+Paid prices are indicative and say so under the plans.
 
 ## Live email validation
 
@@ -43,8 +45,18 @@ Addresses typed into the demo are checked by the SaralMailer validation API
 directly (no CORS header), and the API key must not ship in a public site, so the page
 talks to a small proxy instead: **`server/public-validate.php`**.
 
-The proxy keeps the key in a file outside the web root, only answers this site's origins,
-rate-limits each visitor (10/min, 100/day) and strips internal ids from responses.
+The proxy keeps the key in a file outside the web root, only answers this site's origins and strips
+internal ids from responses. Each visitor IP gets **3 free live checks a day** (reset at midnight IST):
+re-checking an address already checked today is free, malformed addresses are free, and checks that fail
+upstream are refunded. A burst limit (10/min) stops scripts. The proxy reports the count in
+`X-Free-Limit / X-Free-Remaining / X-Free-Reset` headers, which the page shows as a meter; when the checks
+are used up the page shows a "get a free account" panel instead of calling the API.
+
+Limits can be changed without editing code — optional `~/.saralmailer_public.json` on the server:
+
+```json
+{ "free_per_day": 3, "per_minute": 10, "paused": false }
+```
 
 Install on the API server (Plesk vhost `relyonmails2.com`):
 
@@ -55,15 +67,15 @@ ssh relyonmails2-server 'mkdir -p httpdocs/saralmailer-api && cat > httpdocs/sar
 ssh relyonmails2-server 'umask 077; cat > .saralmailer_public_key'   # paste the key, then Ctrl-D
 ```
 
-Then set the endpoint for builds: `VITE_VERIFY_API_URL` in `.github/workflows/deploy.yml`
-(`https://relyonmails2.com/saralmailer-api/validate.php`). Without it the demo falls back to
-the labelled in-browser simulation.
+The endpoint defaults to `https://relyonmails2.com/saralmailer-api/validate.php` (see `site.ts`), so
+`npm run dev` on localhost uses the same proxy and the same 3-a-day limit as the live site.
 
-**Locally** no PHP is needed: put the key in `.env.local` (gitignored) and run `npm run dev`.
+For **unlimited local testing**, put the key in `.env.local` (gitignored) and point the page at the dev
+server's own forwarder — the key stays in Node, never in the browser bundle:
 
 ```bash
 echo 'SARALMAILER_API_KEY=vk_live_…' > .env.local
-npm run dev   # /api/validate is forwarded to the API; the key stays in the Node dev server
+VITE_VERIFY_API_URL=/api/validate npm run dev
 ```
 
 ## Deploy
@@ -85,14 +97,16 @@ src/
     fx/                   visual effects (aurora, spotlight, tilt, magnet, …)
     ui/                   shared primitives (button, headings, error boundary)
   hooks/                  theme, count-up, media/in-view helpers
+  components/svg/         hand-built SVG art (quota ring, key, limit, status emblems, journey line)
+  components/ui/AccessDialog.tsx   "Get API access" request form
+  lib/validateApi.ts      live checks + free-check quota store
   lib/verify.ts           hero → live-demo hand-off
 ```
 
 ### Notes
 
-- **Demo data:** the verification pipeline, hero figures, dashboard and testimonials are
-  illustrative and labelled on the page. The pipeline classifies typed addresses in the
-  browser; it never contacts a mail server.
+- **Demo data:** typed addresses are checked live; the sample chips replay simulated runs (labelled
+  "sample replay") and never use free checks. The results dashboard uses labelled sample data.
 - **Performance:** effects pause offscreen and respect `prefers-reduced-motion`; pointer
   effects are disabled on touch devices. The chart library is lazy-loaded.
 - **Resilience:** each section sits in an error boundary, so one failing section can't

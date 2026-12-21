@@ -116,7 +116,7 @@ export const comparisonPoints = [
   },
   {
     title: 'Developer-friendly API',
-    description: 'Predictable REST endpoints, clear JSON responses and thorough documentation.',
+    description: 'Predictable REST endpoints, clear JSON responses and copy-paste examples in four languages.',
   },
   {
     title: 'Bulk verification capabilities',
@@ -185,41 +185,19 @@ export const useCases: UseCase[] = [
   },
 ];
 
-export type Testimonial = {
-  quote: string;
-  name: string;
-  role: string;
-  initials: string;
-};
-
-/** Sample testimonials — clearly marked placeholder content, not real customers. */
-export const testimonials: Testimonial[] = [
-  {
-    quote:
-      'We cleaned 40,000 contacts before our re-launch campaign and our bounce rate dropped dramatically. The bulk flow took minutes, not days.',
-    name: 'Sample Customer A',
-    role: 'Marketing Lead, Sample Agency',
-    initials: 'SA',
-  },
-  {
-    quote:
-      'The API was exactly what we needed — one endpoint, clear JSON, and our signup form started filtering disposable domains the same day.',
-    name: 'Sample Customer B',
-    role: 'CTO, Sample SaaS Startup',
-    initials: 'SB',
-  },
-  {
-    quote:
-      'Being able to show clients a before/after list-health report has become part of every proposal we send. The analytics view sells itself.',
-    name: 'Sample Customer C',
-    role: 'Founder, Sample Growth Studio',
-    initials: 'SC',
-  },
-];
-
 export type Faq = { question: string; answer: string };
 
 export const faqs: Faq[] = [
+  {
+    question: 'How many free checks do I get?',
+    answer:
+      'Without an account you can run 3 live checks a day in the demo on this page — re-checking the same address is free and the samples replay without limits. A free account raises that to 100 checks a day, through the dashboard or the API.',
+  },
+  {
+    question: 'How do I get an API key?',
+    answer:
+      'Choose “Get API key”, pick a plan and send the short request. We set up your account and API key with that plan’s limits, then you log in to copy the key. Keys can be revoked and replaced at any time.',
+  },
   {
     question: 'What is email verification?',
     answer:
@@ -253,7 +231,7 @@ export const faqs: Faq[] = [
   {
     question: 'Does SaralMailer provide an API?',
     answer:
-      'Yes. The platform exposes a REST API for real-time, single-address verification, with API-key management and usage analytics in the dashboard. See the Developers section for an example request and response.',
+      'Yes — a REST API (v1) for single checks, bulk lists and usage. Each account has its own API keys, sent as “Authorization: Bearer <key>”, and every answer carries rate-limit headers. The Developers section shows real requests and responses.',
   },
   {
     question: 'Can I integrate it with my CRM?',
@@ -268,11 +246,11 @@ export const faqs: Faq[] = [
   {
     question: 'Can I upgrade my subscription?',
     answer:
-      'Yes. You can move between plans at any time from the billing page. Upgrades take effect immediately, and usage tracking updates to reflect your new quota.',
+      'Yes. Ask for a different plan through the access form or by email. Your account’s limits change as soon as the update is made, and your existing API keys keep working.',
   },
   {
     question: 'What happens when my credits expire?',
     answer:
-      'On the Free plan your daily verification allowance resets each day. On paid plans, monthly credits reset at the start of each billing cycle; unused credits from a cycle do not roll over. You can upgrade or purchase a higher tier whenever you need more volume.',
+      'Daily allowances — the free checks on this page and the Free plan — reset at midnight IST. Paid plan volumes reset at the start of each billing cycle, and unused checks do not roll over. You can move to a higher plan whenever you need more volume.',
   },
 ];

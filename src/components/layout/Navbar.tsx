@@ -5,6 +5,7 @@ import { Logo } from './Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
 import { site, signupHref } from '@/config/site';
+import { LogIn } from 'lucide-react';
 
 export type NavItem = {
   label: string;
@@ -21,6 +22,7 @@ const navItems: NavItem[] = [
       { label: 'Live Demo', description: 'Watch an address run through every check', href: '#demo' },
       { label: 'Verification Suite', description: 'Single, bulk and real-time email checks', href: '#features' },
       { label: 'Results Dashboard', description: 'Charts, analytics and clean-list exports', href: '#dashboard' },
+      { label: 'Access & Limits', description: 'Free checks, accounts and API keys', href: '#access' },
       { label: 'How It Works', description: 'From upload to clean list in four steps', href: '#how-it-works' },
     ],
   },
@@ -30,7 +32,7 @@ const navItems: NavItem[] = [
     children: [
       { label: 'Use Cases', description: 'Agencies, SaaS, e-commerce and more', href: '#use-cases' },
       { label: 'Why SaralMailer', description: 'What sets the platform apart', href: '#why' },
-      { label: 'Sample Stories', description: 'Illustrative customer feedback', href: '#testimonials' },
+      { label: 'Result Guide', description: 'What every status means and what to do', href: '#results-guide' },
     ],
   },
   { label: 'Pricing', href: '#pricing' },
@@ -40,7 +42,8 @@ const navItems: NavItem[] = [
     href: '#faq',
     children: [
       { label: 'FAQ', description: 'Answers to common questions', href: '#faq' },
-      { label: 'API Docs', description: 'Endpoints, keys and examples', href: '#developers' },
+      { label: 'API Reference', description: 'Endpoints, keys and code examples', href: '#developers' },
+      { label: 'Get API Access', description: 'Request an account and API key', href: '#get-access' },
     ],
   },
 ];
@@ -89,7 +92,7 @@ function Dropdown({ item }: { item: NavItem }) {
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className="absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-3"
           >
-            <div className="glass-card rounded-2xl p-2 shadow-lift">
+            <div className="rounded-2xl border border-ink-200/80 dark:border-ink-700/80 bg-white dark:bg-ink-900 p-2 shadow-lift ring-1 ring-black/[0.03]">
               {item.children.map((c) => (
                 <a
                   key={c.label}
@@ -141,11 +144,11 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
           <ThemeToggle dark={dark} onToggle={onToggleTheme} />
           {site.loginUrl && (
             <Button variant="ghost" size="sm" href={site.loginUrl}>
-              Login
+              <LogIn className="h-4 w-4" /> Log in
             </Button>
           )}
-          <Button variant="primary" size="sm" href={signupHref()}>
-            Start Free
+          <Button variant="primary" size="sm" href={signupHref('free')}>
+            Get API key
           </Button>
         </div>
 
@@ -198,11 +201,11 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
                 <ThemeToggle dark={dark} onToggle={onToggleTheme} />
                 {site.loginUrl && (
                   <Button variant="secondary" size="sm" href={site.loginUrl} className="flex-1">
-                    Login
+                    Log in
                   </Button>
                 )}
-                <Button variant="primary" size="sm" href={signupHref()} className="flex-1" onClick={() => setMobileOpen(false)}>
-                  Start Free
+                <Button variant="primary" size="sm" href={signupHref('free')} className="flex-1" onClick={() => setMobileOpen(false)}>
+                  Get API key
                 </Button>
               </div>
             </div>
