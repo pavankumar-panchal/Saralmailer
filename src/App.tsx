@@ -2,7 +2,6 @@ import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
-import { VerificationPipeline } from './components/sections/VerificationPipeline';
 import { Features } from './components/sections/Features';
 import { HowItWorks } from './components/sections/HowItWorks';
 import { ResultsDashboard } from './components/sections/ResultsDashboard';
@@ -46,9 +45,6 @@ function App() {
         <main>
           <SectionBoundary name="Hero">
             <Hero />
-          </SectionBoundary>
-          <SectionBoundary name="VerificationPipeline">
-            <VerificationPipeline />
           </SectionBoundary>
           <SectionBoundary name="ResultGuide">
             <ResultGuide />

@@ -1,7 +1,8 @@
-import { createElement, type ElementType } from 'react';
+import { Fragment, createElement, type ElementType } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
-type Segment = { text: string; className?: string };
+/** `breakBefore` starts the segment on a new line from the sm breakpoint up (mobile wraps naturally). */
+type Segment = { text: string; className?: string; breakBefore?: boolean };
 
 type BlurTextProps = {
   /** Plain text, or segments when part of the line needs its own style (e.g. gradient). */
@@ -29,7 +30,7 @@ export function BlurText({ text, as = 'span', className, stagger = 0.06, delay =
     seg.text
       .split(/(\s+)/)
       .filter(Boolean)
-      .map((w) => ({ w, cls: seg.className, space: /^\s+$/.test(w), i: /^\s+$/.test(w) ? -1 : index++ }))
+      .map((w, j) => ({ w, cls: seg.className, br: j === 0 && seg.breakBefore, space: /^\s+$/.test(w), i: /^\s+$/.test(w) ? -1 : index++ }))
   );
 
   const to = { opacity: 1, filter: 'blur(0px)', y: 0 };
@@ -43,6 +44,8 @@ export function BlurText({ text, as = 'span', className, stagger = 0.06, delay =
       t.space ? (
         <span key={k} aria-hidden> </span>
       ) : (
+        <Fragment key={k}>
+        {t.br && <br aria-hidden className="hidden sm:inline" />}
         <motion.span
           key={k}
           aria-hidden
@@ -53,6 +56,7 @@ export function BlurText({ text, as = 'span', className, stagger = 0.06, delay =
         >
           {t.w}
         </motion.span>
+        </Fragment>
       )
     )
   );

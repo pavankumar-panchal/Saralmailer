@@ -100,12 +100,11 @@ src/
   components/svg/         hand-built SVG art (quota ring, key, limit, status emblems, journey line)
   components/ui/AccessDialog.tsx   "Get API access" request form
   lib/validateApi.ts      live checks + free-check quota store
-  lib/verify.ts           hero → live-demo hand-off
 ```
 
 ### Notes
 
-- **Demo data:** typed addresses are checked live; the sample chips replay simulated runs (labelled
+- **Live checker:** the hero is the checker — typed addresses are checked live; the sample chips replay simulated runs (labelled
   "sample replay") and never use free checks. The results dashboard uses labelled sample data.
 - **Performance:** effects pause offscreen and respect `prefers-reduced-motion`; pointer
   effects are disabled on touch devices. The chart library is lazy-loaded.

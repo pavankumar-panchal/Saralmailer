@@ -26,7 +26,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useInView } from '@/hooks/useFx';
-import { VERIFY_EVENT } from '@/lib/verify';
 import { LIVE_VALIDATION, humanize, isCached, untilText, useFreeQuota, validateEmail, type ApiResult, type FreeQuota } from '@/lib/validateApi';
 import { externalProps, signupHref, site } from '@/config/site';
 import { LimitArt, QuotaRing } from '../svg/Art';
@@ -453,7 +452,7 @@ const STEP_MS = 620;
 const LIVE_STEP_MS = 120;
 const HOLD_MS = 2600;
 
-/** Auto-playing, clickable simulation of an address moving through the verification layers. */
+/** The hero's live checker: type an address (live API) or replay a sample through the six layers. */
 export function VerificationPipeline() {
   const reduce = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -535,16 +534,6 @@ export function VerificationPipeline() {
     }
   }
 
-  useEffect(() => {
-    const onVerify = (e: Event) => {
-      const address = (e as CustomEvent<string>).detail ?? '';
-      setDraft(address);
-      runCustom(address);
-    };
-    window.addEventListener(VERIFY_EVENT, onVerify);
-    return () => window.removeEventListener(VERIFY_EVENT, onVerify);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -606,22 +595,12 @@ export function VerificationPipeline() {
   const verdictText = s.label ?? V.label;
 
   return (
-    <section id="demo" aria-labelledby="pipeline-heading" className="relative scroll-mt-20 py-14 sm:py-20">
-      <div className="section-shell">
-        <div className="mx-auto mb-8 max-w-2xl text-center">
-          <h2 id="pipeline-heading" className="text-2xl/[1.25] sm:text-3xl/[1.2] font-bold tracking-[-0.02em] text-ink-900 dark:text-white">
-            Watch an address get <span className="text-gradient-flow">verified</span>
-          </h2>
-          <p className="mt-2 text-sm sm:text-base text-ink-500 dark:text-ink-400">
-            {LIVE_VALIDATION
-              ? 'Six layers run on every address. Replay a sample, or type any address to check it live.'
-              : 'Six layers run on every address, and the first hard failure stops it. Try one of the samples, or type your own.'}
-          </p>
-        </div>
-
         <div
+          id="demo"
           ref={cardRef}
-          className="border-beam relative mx-auto max-w-6xl rounded-3xl border border-ink-200/80 dark:border-ink-800 bg-white/80 dark:bg-ink-900/70 shadow-lift backdrop-blur-xl"
+          role="region"
+          aria-label="Live email verification"
+          className="border-beam relative mx-auto max-w-6xl scroll-mt-24 rounded-3xl border border-ink-200/80 dark:border-ink-800 bg-white/85 dark:bg-ink-900/75 text-left shadow-lift backdrop-blur-xl"
         >
           {/* header: status + scenario picker */}
           <div className="flex flex-col gap-3 border-b border-ink-200/70 dark:border-ink-800 px-5 py-4 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
@@ -668,6 +647,8 @@ export function VerificationPipeline() {
               <label htmlFor="pipeline-email" className="sr-only">
                 {LIVE_VALIDATION ? 'Email address to check live' : 'Email address to run through the simulated pipeline'}
               </label>
+              <div className="relative min-w-0 flex-1">
+              <Mail aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
               <input
                 id="pipeline-email"
                 type="email"
@@ -676,14 +657,15 @@ export function VerificationPipeline() {
                 spellCheck={false}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={LIVE_VALIDATION ? 'Type any email address to check it live' : 'Type any address — e.g. name@gmial.com'}
+                placeholder={LIVE_VALIDATION ? 'Enter any email to check it live' : 'Type any address — e.g. name@gmial.com'}
                 maxLength={254}
-                className="min-w-0 flex-1 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 px-4 py-3 font-mono text-sm text-ink-900 dark:text-white placeholder:font-sans placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-950 py-3.5 pl-11 pr-4 font-mono text-sm sm:text-[15px] text-ink-900 dark:text-white placeholder:font-sans placeholder:text-ink-500 dark:placeholder:text-ink-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
+              </div>
               <button
                 type="submit"
                 disabled={!draft.trim() || Boolean(s.pending)}
-                className="inline-flex min-w-[150px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-w-[150px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {s.pending ? (
                   <>
@@ -920,7 +902,5 @@ export function VerificationPipeline() {
             </div>
           </div>
         </div>
-      </div>
-    </section>
   );
 }
