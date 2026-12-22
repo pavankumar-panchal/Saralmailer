@@ -16,8 +16,6 @@ export type SiteConfig = {
    * server-side and only answers this site's origin. null = demo stays a simulation.
    */
   verifyApiUrl: string | null;
-  /** Base URL of the public validation API (shown in the Developers section). */
-  apiBaseUrl: string;
   /** Free live checks a visitor gets per day on this page (enforced by the proxy; shown in the UI). */
   freeChecksPerDay: number;
   /** Daily checks on a free account (shown in CTAs; set per account by an admin). */
@@ -47,7 +45,6 @@ export const site: SiteConfig = {
   name: 'SaralMailer',
   url: 'https://pavankumar-panchal.github.io/Saralmailer/',
   verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
-  apiBaseUrl: 'https://relyonmails2.com/email_validation/api/v1',
   freeChecksPerDay: 3,
   freeAccountDaily: 100,
   contactEmail: 'support@relyonmails2.com',

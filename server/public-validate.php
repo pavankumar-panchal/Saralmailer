@@ -9,8 +9,10 @@
  *     re-checking an address already checked today is free, and checks that fail upstream are refunded
  *   • a short burst limit per minute stops scripted abuse
  *
- * Optional settings file (outside the web root, JSON), so limits change without editing code:
- *   ~/.saralmailer_public.json   {"free_per_day": 3, "per_minute": 10, "paused": false}
+ * Settings file (outside the web root, JSON) — holds the upstream address so it never lives in the
+ * public repo, and lets limits change without editing code:
+ *   ~/.saralmailer_public.json
+ *   {"upstream": "https://<api host>/<path>/v1/validate", "free_per_day": 3, "per_minute": 10, "paused": false}
  *
  * Request:  GET validate.php?email=name@example.com
  * Response: the validation API's JSON (minus internal ids), plus headers
@@ -25,9 +27,8 @@ const ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://localhost:4173',
 ];
-const UPSTREAM      = 'https://relyonmails2.com/email_validation/api/v1/validate';
 const KEY_FILE      = __DIR__ . '/../../.saralmailer_public_key';   // outside the web root
-const SETTINGS_FILE = __DIR__ . '/../../.saralmailer_public.json';  // optional, outside the web root
+const SETTINGS_FILE = __DIR__ . '/../../.saralmailer_public.json';  // outside the web root
 const RATE_DIR      = __DIR__ . '/../../.saralmailer_rate';         // outside the web root
 const TIMEOUT_SECS  = 20;
 const TZ            = 'Asia/Kolkata';
@@ -35,6 +36,7 @@ const TZ            = 'Asia/Kolkata';
 $settings = is_readable(SETTINGS_FILE) ? (json_decode((string)file_get_contents(SETTINGS_FILE), true) ?: []) : [];
 $FREE_PER_DAY = max(0, (int)($settings['free_per_day'] ?? 3));
 $PER_MINUTE   = max(1, (int)($settings['per_minute'] ?? 10));
+$UPSTREAM     = (string)($settings['upstream'] ?? '');
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -169,12 +171,12 @@ if (random_int(1, 200) === 1) {
 
 // ── upstream call ─────────────────────────────────────────────────────
 $key = is_readable(KEY_FILE) ? trim((string)file_get_contents(KEY_FILE)) : '';
-if ($key === '') {
+if ($key === '' || !preg_match('#^https://#', $UPSTREAM)) {
     $refund();
     fail(500, 'not_configured', 'Live validation is temporarily unavailable.');
 }
 
-$url     = UPSTREAM . '?' . http_build_query(['email' => $email]);
+$url     = $UPSTREAM . '?' . http_build_query(['email' => $email]);
 $headers = ['X-API-Key: ' . $key, 'Accept: application/json'];
 
 if (function_exists('curl_init') && function_exists('curl_exec')) {

@@ -40,8 +40,7 @@ Paid prices are indicative and say so under the plans.
 
 ## Live email validation
 
-Addresses typed into the demo are checked by the SaralMailer validation API
-(`relyonmails2.com/email_validation/api/v1/validate`). Browsers can't call that API
+Addresses typed into the demo are checked by the SaralMailer validation API. Browsers can't call that API
 directly (no CORS header), and the API key must not ship in a public site, so the page
 talks to a small proxy instead: **`server/public-validate.php`**.
 
@@ -52,10 +51,11 @@ upstream are refunded. A burst limit (10/min) stops scripts. The proxy reports t
 `X-Free-Limit / X-Free-Remaining / X-Free-Reset` headers, which the page shows as a meter; when the checks
 are used up the page shows a "get a free account" panel instead of calling the API.
 
-Limits can be changed without editing code — optional `~/.saralmailer_public.json` on the server:
+The API address and the limits live in `~/.saralmailer_public.json` on the server (outside the web root,
+never in this repo), so they change without editing code:
 
 ```json
-{ "free_per_day": 3, "per_minute": 10, "paused": false }
+{ "upstream": "https://<api host>/<path>/v1/validate", "free_per_day": 3, "per_minute": 10, "paused": false }
 ```
 
 Install on the API server (Plesk vhost `relyonmails2.com`):
@@ -70,11 +70,11 @@ ssh relyonmails2-server 'umask 077; cat > .saralmailer_public_key'   # paste the
 The endpoint defaults to `https://relyonmails2.com/saralmailer-api/validate.php` (see `site.ts`), so
 `npm run dev` on localhost uses the same proxy and the same 3-a-day limit as the live site.
 
-For **unlimited local testing**, put the key in `.env.local` (gitignored) and point the page at the dev
-server's own forwarder — the key stays in Node, never in the browser bundle:
+For **unlimited local testing**, put the key and the API address in `.env.local` (gitignored) and point
+the page at the dev server's own forwarder — both stay in Node, never in the browser bundle:
 
 ```bash
-echo 'SARALMAILER_API_KEY=vk_live_…' > .env.local
+printf 'SARALMAILER_API_KEY=vk_live_…\nSARALMAILER_API_URL=https://<api host>/<path>/v1/validate\n' > .env.local
 VITE_VERIFY_API_URL=/api/validate npm run dev
 ```
 

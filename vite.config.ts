@@ -8,11 +8,13 @@ const DEV_VERIFY_PATH = "/api/validate";
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   // Live checks use the public proxy (3 free checks a day) everywhere, localhost included.
-  // For unlimited local testing put SARALMAILER_API_KEY in .env.local and run
+  // For unlimited local testing put SARALMAILER_API_KEY and SARALMAILER_API_URL (the full
+  // validate endpoint) in .env.local — never committed — and run
   //   VITE_VERIFY_API_URL=/api/validate npm run dev
   // — the dev server then forwards /api/validate to the API and adds the key on the Node side.
   const devKey = command === "serve" ? env.SARALMAILER_API_KEY?.trim() : "";
-  const devProxy = Boolean(devKey) && env.VITE_VERIFY_API_URL === DEV_VERIFY_PATH;
+  const devUpstream = env.SARALMAILER_API_URL ? new URL(env.SARALMAILER_API_URL) : null;
+  const devProxy = Boolean(devKey && devUpstream) && env.VITE_VERIFY_API_URL === DEV_VERIFY_PATH;
 
   return {
     // GitHub Pages serves the site from /<repo>/; the deploy workflow sets VITE_BASE.
@@ -22,13 +24,9 @@ export default defineConfig(({ command, mode }) => {
       ? {
           proxy: {
             [DEV_VERIFY_PATH]: {
-              target: "https://relyonmails2.com",
+              target: devUpstream?.origin,
               changeOrigin: true,
-              rewrite: (path) =>
-                path.replace(
-                  DEV_VERIFY_PATH,
-                  "/email_validation/api/v1/validate",
-                ),
+              rewrite: (path) => path.replace(DEV_VERIFY_PATH, devUpstream?.pathname ?? ""),
               headers: { "X-API-Key": devKey as string },
             },
           },

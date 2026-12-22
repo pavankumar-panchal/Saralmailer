@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, Check, Copy, Gauge, KeyRound, Layers, SpellCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Copy, Gauge, KeyRound, Layers, Lock, SpellCheck } from 'lucide-react';
 import { Reveal } from '../ui/Reveal';
 import { DotGrid } from '../fx/DotGrid';
 import { DecryptedText } from '../fx/DecryptedText';
@@ -58,14 +58,15 @@ function Code({ code, json }: { code: string; json?: boolean }) {
 
 /* ───────────────────────── real API examples ───────────────────────── */
 
-const BASE = site.apiBaseUrl;
-
+/* The real base URL is issued with the API key (dashboard), so the public page never shows
+   server paths: examples read it from SARALMAILER_API, the way they read the key. */
 const LANGS = {
-  cURL: `curl -X POST ${BASE}/validate \\
+  cURL: `# base URL and key come with your account
+curl -X POST "$SARALMAILER_API/v1/validate" \\
   -H "Authorization: Bearer $SARALMAILER_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"email": "priya@gmail.com"}'`,
-  JavaScript: `const res = await fetch('${BASE}/validate', {
+  JavaScript: `const res = await fetch(\`\${process.env.SARALMAILER_API}/v1/validate\`, {
   method: 'POST',
   headers: {
     Authorization: \`Bearer \${process.env.SARALMAILER_KEY}\`,
@@ -78,14 +79,14 @@ if (result.status === 'valid') { /* safe to send */ }`,
   Python: `import os, requests
 
 r = requests.post(
-    "${BASE}/validate",
+    f"{os.environ['SARALMAILER_API']}/v1/validate",
     headers={"Authorization": f"Bearer {os.environ['SARALMAILER_KEY']}"},
     json={"email": "priya@gmail.com"},
     timeout=30,
 )
 result = r.json()
 print(result["status"], result.get("did_you_mean"))`,
-  PHP: `$ch = curl_init('${BASE}/validate');
+  PHP: `$ch = curl_init(getenv('SARALMAILER_API') . '/v1/validate');
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
@@ -97,15 +98,15 @@ curl_setopt_array($ch, [
 ]);
 $result = json_decode(curl_exec($ch), true);`,
   'Bulk CSV': `# 1. upload a list (CSV / TXT) — answers 202 with a job id
-curl -X POST ${BASE}/bulk \\
+curl -X POST "$SARALMAILER_API/v1/bulk" \\
   -H "Authorization: Bearer $SARALMAILER_KEY" \\
   -F "file=@contacts.csv"
 
 # 2. poll progress
-curl ${BASE}/bulk/bulk_7f3c… -H "Authorization: Bearer $SARALMAILER_KEY"
+curl "$SARALMAILER_API/v1/bulk/bulk_7f3c…" -H "Authorization: Bearer $SARALMAILER_KEY"
 
 # 3. download the results as CSV
-curl "${BASE}/bulk/bulk_7f3c…/results?format=csv" \\
+curl "$SARALMAILER_API/v1/bulk/bulk_7f3c…/results?format=csv" \\
   -H "Authorization: Bearer $SARALMAILER_KEY" -o results.csv`,
 } as const;
 type Lang = keyof typeof LANGS;
@@ -152,13 +153,13 @@ type Resp = keyof typeof RESPONSES;
 const RESP_LABEL: Record<Resp, string> = { valid: 'Valid', typo: 'Typo caught', disposable: 'Disposable' };
 
 const ENDPOINTS: { m: 'GET' | 'POST' | 'DELETE'; path: string; text: string }[] = [
-  { m: 'POST', path: '/validate', text: 'Check one address — waits up to 25 s for the final answer' },
-  { m: 'GET', path: '/validate/{id}', text: 'Pick up a check that was still running' },
-  { m: 'POST', path: '/bulk', text: 'Submit a list: file upload, JSON array or raw CSV' },
-  { m: 'GET', path: '/bulk/{id}', text: 'Job progress and counts' },
-  { m: 'GET', path: '/bulk/{id}/results', text: 'Results as paged JSON or ?format=csv' },
-  { m: 'DELETE', path: '/bulk/{id}', text: 'Stop a running job; unused checks are refunded' },
-  { m: 'GET', path: '/usage', text: 'Your limits, today’s usage and 30-day history' },
+  { m: 'POST', path: '/v1/validate', text: 'Check one address — waits up to 25 s for the final answer' },
+  { m: 'GET', path: '/v1/validate/{id}', text: 'Pick up a check that was still running' },
+  { m: 'POST', path: '/v1/bulk', text: 'Submit a list: file upload, JSON array or raw CSV' },
+  { m: 'GET', path: '/v1/bulk/{id}', text: 'Job progress and counts' },
+  { m: 'GET', path: '/v1/bulk/{id}/results', text: 'Results as paged JSON or ?format=csv' },
+  { m: 'DELETE', path: '/v1/bulk/{id}', text: 'Stop a running job; unused checks are refunded' },
+  { m: 'GET', path: '/v1/usage', text: 'Your limits, today’s usage and 30-day history' },
 ];
 
 const METHOD_CLS = {
@@ -311,14 +312,13 @@ export function Developers() {
           <div className="mt-14 overflow-hidden rounded-2xl border border-ink-800 bg-ink-900/60 backdrop-blur">
             <div className="flex flex-col gap-1 border-b border-ink-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm font-semibold text-white">API reference · v1</div>
-              <button
-                onClick={() => copy('base', BASE)}
-                className="inline-flex items-center gap-2 self-start rounded-lg font-mono text-xs text-ink-400 transition hover:text-white sm:self-auto"
-                aria-label="Copy base URL"
+              <a
+                href={signupHref('free')}
+                className="inline-flex items-center gap-2 self-start text-xs text-ink-400 transition hover:text-white sm:self-auto"
               >
-                {BASE}
-                {copied === 'base' ? <Check className="h-3.5 w-3.5 text-success-400" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
+                <Lock className="h-3.5 w-3.5" /> Base URL and keys are issued with your account
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
             <dl className="grid divide-y divide-ink-800 md:grid-cols-2 md:divide-y-0">
               {ENDPOINTS.map((e, i) => (

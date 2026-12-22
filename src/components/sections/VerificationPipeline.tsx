@@ -596,11 +596,10 @@ export function VerificationPipeline() {
 
   return (
         <div
-          id="demo"
           ref={cardRef}
           role="region"
           aria-label="Live email verification"
-          className="border-beam relative mx-auto max-w-6xl scroll-mt-24 rounded-3xl border border-ink-200/80 dark:border-ink-800 bg-white/85 dark:bg-ink-900/75 text-left shadow-lift backdrop-blur-xl"
+          className="border-beam relative mx-auto max-w-6xl rounded-3xl border border-ink-200/80 dark:border-ink-800 bg-white/85 dark:bg-ink-900/75 text-left shadow-lift backdrop-blur-xl"
         >
           {/* header: status + scenario picker */}
           <div className="flex flex-col gap-3 border-b border-ink-200/70 dark:border-ink-800 px-5 py-4 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
