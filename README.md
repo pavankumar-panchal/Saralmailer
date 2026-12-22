@@ -78,6 +78,32 @@ printf 'SARALMAILER_API_KEY=vk_live_…\nSARALMAILER_API_URL=https://<api host>/
 VITE_VERIFY_API_URL=/api/validate npm run dev
 ```
 
+## Admin console
+
+`/admin/` (on Pages: `https://pavankumar-panchal.github.io/Saralmailer/admin/`) — sign-in required.
+
+| Page | What it controls |
+| --- | --- |
+| Overview | Website checks, unique visitors, free-limit hits, API traffic per day, top clients |
+| Website checks | Every address checked in the live demo (result, IP, browser, time); filters, CSV export, block an IP |
+| API clients & keys | Create clients with a plan preset, edit limits (daily quota, requests/min, bulk size, concurrent jobs), suspend / remove, issue and revoke keys, 30-day usage, recent jobs |
+| Website limits | Free checks per visitor per day, burst limit, pause switch, blocked IPs |
+| Admins | Owner adds admins (admin = full control, viewer = read only), resets passwords, disables accounts |
+| Audit log | Every sign-in and change, with before/after details |
+
+Server side lives next to the proxy: `server/admin-api.php` → `httpdocs/saralmailer-api/admin-api.php`.
+It uses the validation API's own database (clients and keys created here work in the API at once) plus
+its own `sm_*` tables. One-time setup on the server (reads the DB settings from the app's `.env`, creates
+the tables and the first owner account, prints its password once):
+
+```bash
+ssh relyonmails2-server 'cat > saralmailer-admin-setup.php && /opt/plesk/php/8.3/bin/php saralmailer-admin-setup.php' < server/admin-setup.php
+ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/admin-api.php' < server/admin-api.php
+```
+
+Sessions are bearer tokens (sessionStorage, 12 h); failed sign-ins are throttled per IP; every non-GET
+request carries a JSON body because the server's firewall rejects empty ones.
+
 ## Deploy
 
 Every push to `main` runs `.github/workflows/deploy.yml`: install → lint → type-check →

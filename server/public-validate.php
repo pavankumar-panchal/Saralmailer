@@ -18,6 +18,9 @@
  * Response: the validation API's JSON (minus internal ids), plus headers
  *           X-Free-Limit / X-Free-Remaining / X-Free-Reset (unix time of the next reset).
  * Errors:   {"error": {"code": "...", "message": "..."}}; free_limit_reached also carries limit + reset_at.
+ *
+ * Every check (answered, limited or blocked) is recorded in sm_site_checks for the admin panel, after the
+ * response has been sent — recording can never slow down or break a visitor's check.
  */
 
 declare(strict_types=1);
@@ -32,6 +35,7 @@ const SETTINGS_FILE = __DIR__ . '/../../.saralmailer_public.json';  // outside t
 const RATE_DIR      = __DIR__ . '/../../.saralmailer_rate';         // outside the web root
 const TIMEOUT_SECS  = 20;
 const TZ            = 'Asia/Kolkata';
+const ADMIN_CFG     = __DIR__ . '/../../.saralmailer_admin.json';   // db settings for recording (optional)
 
 $settings = is_readable(SETTINGS_FILE) ? (json_decode((string)file_get_contents(SETTINGS_FILE), true) ?: []) : [];
 $FREE_PER_DAY = max(0, (int)($settings['free_per_day'] ?? 3));
@@ -43,7 +47,48 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('Vary: Origin');
 
+// ── recording (for the admin panel) ──────────────────────────────────
+$T0  = microtime(true);
+$REC = [
+    'email' => mb_substr(trim((string)($_GET['email'] ?? '')), 0, 254),
+    'outcome' => 'error', 'status' => null, 'sub_status' => null, 'confidence' => null,
+    'http_code' => 200, 'error_code' => null, 'charged' => false,
+];
+register_shutdown_function(function () {
+    global $REC, $T0;
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || $REC['email'] === '' || !is_readable(ADMIN_CFG)) return;
+    if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+    try {
+        $d = (json_decode((string)file_get_contents(ADMIN_CFG), true) ?: [])['db'] ?? null;
+        if (!$d) return;
+        $pdo = new PDO("pgsql:host={$d['host']};port={$d['port']};dbname={$d['name']}", $d['user'], $d['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $at = strrpos($REC['email'], '@');
+        $pdo->prepare(
+            "INSERT INTO sm_site_checks (email, domain, outcome, status, sub_status, confidence, http_code, error_code, charged, ms, ip, ip_hash, user_agent, origin)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )->execute([
+            $REC['email'], $at !== false ? mb_substr(strtolower(substr($REC['email'], $at + 1)), 0, 190) : null,
+            $REC['outcome'], $REC['status'], $REC['sub_status'], $REC['confidence'], $REC['http_code'], $REC['error_code'],
+            $REC['charged'] ? 'true' : 'false', (int)round((microtime(true) - $T0) * 1000),
+            $ip, substr(hash('sha256', $ip), 0, 16), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250),
+            mb_substr((string)($_SERVER['HTTP_ORIGIN'] ?? ''), 0, 120) ?: null,
+        ]);
+    } catch (Throwable $e) {
+        error_log('saralmailer record: ' . $e->getMessage());
+    }
+});
+
 function fail(int $code, string $codeName, string $message, array $extra = []): void {
+    global $REC;
+    $REC['http_code'] = $code;
+    $REC['error_code'] = $codeName;
+    $REC['outcome'] = match ($codeName) {
+        'free_limit_reached' => 'free_limit',
+        'rate_limited' => 'burst_limit',
+        'origin_not_allowed', 'blocked' => 'blocked',
+        default => 'error',
+    };
     http_response_code($code);
     echo json_encode(['error' => ['code' => $codeName, 'message' => $message] + $extra], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
@@ -71,6 +116,9 @@ if ($method !== 'GET') {
 }
 if (!empty($settings['paused'])) {
     fail(503, 'paused', 'Live checks on this page are paused for maintenance. Please try again later.');
+}
+if (in_array($_SERVER['REMOTE_ADDR'] ?? '', $settings['blocked_ips'] ?? [], true)) {
+    fail(403, 'blocked', 'Live checks are not available from your network.');
 }
 
 // ── input ─────────────────────────────────────────────────────────────
@@ -139,6 +187,7 @@ $gate = with_state($rateFile, function (?array $s) use ($today, $emailHash, $cou
 });
 
 free_headers($FREE_PER_DAY, $gate['used'], $resetAt);
+$REC['charged'] = !empty($gate['charged']);
 if (!$gate['ok']) {
     if ($gate['why'] === 'burst') {
         header('Retry-After: ' . (60 - time() % 60));
@@ -152,6 +201,8 @@ if (!$gate['ok']) {
 
 /** Gives the free check back when the upstream call did not produce an answer. */
 $refund = function () use ($gate, $rateFile, $emailHash, $today, $FREE_PER_DAY, $resetAt): void {
+    global $REC;
+    $REC['charged'] = false;
     if (empty($gate['charged'])) return;
     $used = with_state($rateFile, function (?array $s) use ($emailHash, $today) {
         if ($s === null || ($s['day'] ?? '') !== $today) return [$s ?? [], 0];
@@ -250,4 +301,8 @@ if ($status === 202 || !isset($data['status']) || $data['status'] === 'processin
 }
 
 unset($data['id'], $data['stored_at']);
+$REC['outcome'] = 'result';
+$REC['status'] = isset($data['status']) ? mb_substr((string)$data['status'], 0, 30) : null;
+$REC['sub_status'] = !empty($data['sub_status']) ? mb_substr((string)$data['sub_status'], 0, 60) : null;
+$REC['confidence'] = isset($data['confidence']) ? (int)$data['confidence'] : null;
 echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

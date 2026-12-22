@@ -22,6 +22,8 @@ export type SiteConfig = {
   freeAccountDaily: number;
   /** Where access requests and support mail go. */
   contactEmail: string;
+  /** Admin panel API (admin/index.html). */
+  adminApiUrl: string;
   /** Web-app sign-up page, e.g. "https://app.saralmailer.com/signup". */
   signupUrl: string | null;
   /** Web-app login page, e.g. "https://app.saralmailer.com/login". */
@@ -45,6 +47,7 @@ export const site: SiteConfig = {
   name: 'SaralMailer',
   url: 'https://pavankumar-panchal.github.io/Saralmailer/',
   verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
+  adminApiUrl: import.meta.env.VITE_ADMIN_API_URL || 'https://relyonmails2.com/saralmailer-api/admin-api.php',
   freeChecksPerDay: 3,
   freeAccountDaily: 100,
   contactEmail: 'support@relyonmails2.com',

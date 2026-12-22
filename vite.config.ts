@@ -43,6 +43,11 @@ export default defineConfig(({ command, mode }) => {
     build: {
       target: "es2020",
       rollupOptions: {
+        // two pages: the public site and the admin console (/admin/)
+        input: {
+          main: fileURLToPath(new URL("./index.html", import.meta.url)),
+          admin: fileURLToPath(new URL("./admin/index.html", import.meta.url)),
+        },
         output: {
           // stable vendor chunks: they keep their cache across site deploys
           manualChunks(id) {
