@@ -49,17 +49,17 @@ function FloatChip({ icon: Icon, label, children, tint, className, delay = 0 }: 
 /** Headline + the live checker as one piece: the product is the hero. */
 export function Hero() {
   return (
-    <section id="home" className="relative overflow-hidden pb-16 pt-28 sm:pt-32 lg:pb-24 lg:pt-36">
+    <section id="home" className="relative overflow-hidden pb-16 pt-24 sm:pt-28 lg:pb-24 lg:pt-[7.5rem]">
       {/* background: WebGL aurora + masked grid */}
       <Aurora className="h-[62%] opacity-90 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]" />
       <div aria-hidden className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)]" />
 
       <div className="section-shell relative">
         <div className="relative mx-auto max-w-5xl text-center">
-          <FloatChip icon={SpellCheck} label="Typo caught" tint="bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400" className="-left-20 top-[214px]">
+          <FloatChip icon={SpellCheck} label="Typo caught" tint="bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400" className="-left-20 top-[186px]">
             gmial.com <span className="text-ink-400">→</span> <span className="text-success-600 dark:text-success-400">gmail.com</span>
           </FloatChip>
-          <FloatChip icon={Trash2} label="Disposable blocked" tint="bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-950/60 dark:text-fuchsia-400" className="-right-16 top-[290px]" delay={1.2}>
+          <FloatChip icon={Trash2} label="Disposable blocked" tint="bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-950/60 dark:text-fuchsia-400" className="-right-16 top-[258px]" delay={1.2}>
             mailinator.com
           </FloatChip>
 
@@ -67,7 +67,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-6 inline-flex items-center gap-2 rounded-full border border-ink-200 dark:border-ink-700 bg-white/70 dark:bg-ink-900/70 px-4 py-1.5 text-xs font-semibold text-ink-600 dark:text-ink-300 shadow-soft backdrop-blur"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-ink-200 dark:border-ink-700 bg-white/70 dark:bg-ink-900/70 px-4 py-1.5 text-xs font-semibold text-ink-600 dark:text-ink-300 shadow-soft backdrop-blur"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-400 opacity-60" />
@@ -92,7 +92,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ duration: 0.8, delay: 0.5 }}
-            className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-ink-500 dark:text-ink-400 sm:text-lg"
+            className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-500 dark:text-ink-400 sm:text-lg"
           >
             Check any address against syntax, DNS, mail servers and the mailbox itself — and catch typos,
             throwaway and shared inboxes before they bounce.
@@ -102,7 +102,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.65 }}
-            className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"
+            className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"
           >
             <Magnet>
               <Button href={signupHref('free')} size="lg" className="group w-full sm:w-auto">
@@ -125,7 +125,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.75, ease: [0.21, 0.6, 0.35, 1] }}
-          className="relative mt-12 sm:mt-14"
+          className="relative mt-10"
         >
           <div aria-hidden className="absolute -inset-x-6 -inset-y-8 rounded-[2.5rem] bg-gradient-brand-soft blur-2xl" />
           <VerificationPipeline />

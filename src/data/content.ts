@@ -1,16 +1,4 @@
 import {
-  MailCheck,
-  Files,
-  Code2,
-  Trash2,
-  UserX,
-  Server,
-  ShieldCheck,
-  Globe,
-  SpellCheck,
-  CopyX,
-  FileSpreadsheet,
-  BarChart3,
   Megaphone,
   Cloud,
   ShoppingCart,
@@ -21,89 +9,7 @@ import {
   Building2,
   type LucideIcon,
 } from 'lucide-react';
-
-export type Feature = {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  /** On-page section that shows this capability ("Learn more" target). */
-  href: string;
-};
-
-export const features: Feature[] = [
-  {
-    icon: MailCheck,
-    title: 'Single Email Verification',
-    description: 'Check any address in real time for syntax, domain and mailbox health before you hit send.',
-    href: '#demo',
-  },
-  {
-    icon: Files,
-    title: 'Bulk Email Verification',
-    description: 'Upload an entire list and let the engine process thousands of addresses in one pass.',
-    href: '#how-it-works',
-  },
-  {
-    icon: Code2,
-    title: 'Real-Time Validation API',
-    description: 'Plug verification straight into your signup forms and apps with a clean REST API.',
-    href: '#developers',
-  },
-  {
-    icon: Trash2,
-    title: 'Disposable Email Detection',
-    description: 'Spot temporary, throwaway inboxes created to abuse free trials and signups.',
-    href: '#demo',
-  },
-  {
-    icon: UserX,
-    title: 'Role-Based Email Detection',
-    description: 'Flag generic addresses like info@ or support@ that rarely belong to a real person.',
-    href: '#demo',
-  },
-  {
-    icon: Server,
-    title: 'MX Record Validation',
-    description: 'Confirm the receiving domain actually publishes mail servers before sending.',
-    href: '#demo',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'SMTP Verification',
-    description: 'Handshake with the mail server to check whether a mailbox genuinely exists.',
-    href: '#demo',
-  },
-  {
-    icon: Globe,
-    title: 'Domain Validation',
-    description: 'Verify domain registration, DNS health and mail readiness for every address.',
-    href: '#demo',
-  },
-  {
-    icon: SpellCheck,
-    title: 'Typo Detection',
-    description: 'Catch gnail.com-style mistakes and suggest the corrected address automatically.',
-    href: '#demo',
-  },
-  {
-    icon: CopyX,
-    title: 'Duplicate Email Removal',
-    description: 'De-duplicate your lists so every contact is counted — and mailed — only once.',
-    href: '#how-it-works',
-  },
-  {
-    icon: FileSpreadsheet,
-    title: 'CSV Import and Export',
-    description: 'Bring lists in and results out in clean CSV files that work with your stack.',
-    href: '#how-it-works',
-  },
-  {
-    icon: BarChart3,
-    title: 'Verification Analytics',
-    description: 'Track list health, bounce risk and verification trends from one dashboard.',
-    href: '#dashboard',
-  },
-];
+import type { PlanId } from '@/lib/access';
 
 export const comparisonPoints = [
   {
@@ -140,6 +46,11 @@ export type UseCase = {
   icon: LucideIcon;
   title: string;
   description: string;
+  /** How this team uses SaralMailer, in three concrete steps. */
+  uses: string[];
+  /** Typical setup, shown as chips. */
+  setup: string[];
+  plan: PlanId;
 };
 
 export const useCases: UseCase[] = [
@@ -147,41 +58,65 @@ export const useCases: UseCase[] = [
     icon: Megaphone,
     title: 'Email Marketing Agencies',
     description: 'Keep every client list clean and every campaign out of the spam folder.',
+    uses: ['Clean each client’s list before a campaign goes out', 'Remove typos, throwaway and shared inboxes in one pass', 'Show clients before-and-after list health'],
+    setup: ['Bulk CSV', 'Results as CSV', 'Keys per client'],
+    plan: 'professional',
   },
   {
     icon: Cloud,
     title: 'SaaS Companies',
     description: 'Block disposable signups and keep trial funnels full of real users.',
+    uses: ['Check the address on the sign-up form, before the account exists', 'Turn away throwaway inboxes that farm free trials', 'Suggest the fix when someone types gmial.com'],
+    setup: ['API at sign-up', 'did_you_mean', 'Disposable filter'],
+    plan: 'starter',
   },
   {
     icon: ShoppingCart,
     title: 'E-commerce Businesses',
     description: 'Protect order confirmations and win-back flows from hard bounces.',
+    uses: ['Catch mistyped addresses at checkout so receipts arrive', 'Clean old customer lists before win-back campaigns', 'Keep bounce rates low so promotions reach the inbox'],
+    setup: ['API at checkout', 'Bulk CSV'],
+    plan: 'starter',
   },
   {
     icon: Database,
     title: 'CRM Platforms',
     description: 'Sync only verified contacts into your CRM and keep data quality high.',
+    uses: ['Verify contacts as they are created or imported', 'Re-check stale records with scheduled bulk jobs', 'Store status and reason code alongside each contact'],
+    setup: ['API on create', 'Bulk jobs', 'sub_status field'],
+    plan: 'professional',
   },
   {
     icon: Target,
     title: 'Sales Teams',
     description: 'Prioritize outreach on mailboxes that actually exist and respond.',
+    uses: ['Check prospect lists before a sequence starts', 'Skip shared inboxes like info@ and sales@', 'Protect the sending domain your reps depend on'],
+    setup: ['Bulk CSV', 'Role-based filter'],
+    plan: 'starter',
   },
   {
     icon: UserPlus,
     title: 'Lead Generation Companies',
     description: 'Deliver leads with verified, deliverable email addresses every time.',
+    uses: ['Verify every lead before it is delivered to a client', 'Attach status and confidence to each record', 'Run big batches as one bulk job and download CSV'],
+    setup: ['Bulk jobs', 'Confidence score', 'CSV out'],
+    plan: 'professional',
   },
   {
     icon: Workflow,
     title: 'Marketing Automation Platforms',
     description: 'Trigger flows only for addresses that pass verification.',
+    uses: ['Start automations only when status is valid', 'Route risky addresses to a review step', 'Keep suppression lists current with do-not-mail results'],
+    setup: ['API in workflows', 'Status routing'],
+    plan: 'professional',
   },
   {
     icon: Building2,
     title: 'Enterprise Organizations',
     description: 'Standardize list hygiene across teams, regions and business units.',
+    uses: ['One verification standard for every team and region', 'Separate API keys per team, each with its own limits', 'Volume pricing, invoicing and dedicated onboarding'],
+    setup: ['Keys per team', 'Custom limits', 'Invoicing'],
+    plan: 'enterprise',
   },
 ];
 
