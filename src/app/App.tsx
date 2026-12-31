@@ -193,8 +193,7 @@ export default function App() {
   const logout = async () => {
     await api('logout', { body: {} }).catch(() => {});
     session.clear();
-    window.location.hash = '/login';
-    setUser(null);
+    window.location.assign(import.meta.env.BASE_URL); // back to the website, where "Log in" is
   };
   const page = NAV.some((x) => x.id === route) ? route : 'check';
 
