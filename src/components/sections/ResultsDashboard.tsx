@@ -84,8 +84,8 @@ export function ResultsDashboard() {
         <Reveal>
           <SectionHeading
             eyebrow="Results dashboard"
-            title="See your list health at a glance"
-            description="A premium verification dashboard with distribution charts, activity history and one-click clean-list exports. All values shown are illustrative sample data."
+            title="What a cleaned list tells you"
+            description="An illustrative report made from sample data. Your account gives you the counts for each list, your history and the result files to download."
           />
         </Reveal>
 

@@ -2,22 +2,20 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, CheckCircle2, Copy, KeyRound, LogIn, Mail, X } from 'lucide-react';
 import { pricingPlans } from '@/data/pricing';
-import { parseAccessHash, type PlanId } from '@/lib/access';
+import { parseAccessHash } from '@/lib/access';
 import { externalProps, mailtoHref, site } from '@/config/site';
 import { KeyArt } from '../svg/Art';
 
-const VOLUMES = ['Under 1,000 / month', '1,000 – 10,000 / month', '10,000 – 50,000 / month', '50,000 – 5 lakh / month', 'More than 5 lakh / month'];
+const VOLUMES = ['5,000 – 10,000 / day', '10,000 – 50,000 / day', 'More than 50,000 / day', 'Not sure yet'];
 const USES = ['Clean a list before a campaign', 'Check sign-ups in my app or website', 'Keep CRM contacts clean', 'Lead generation / sales outreach', 'Something else'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 type Form = { name: string; email: string; company: string; volume: string; use: string; notes: string };
 const EMPTY: Form = { name: '', email: '', company: '', volume: VOLUMES[0], use: USES[0], notes: '' };
 
-/** "Get API access" request — opens on #get-access[/plan]. Sends a pre-filled email to the team,
- *  which creates the account and API key with the chosen plan's limits. */
+/** Enterprise request — opens on #get-access[/plan]. Sends a pre-filled email to the team. */
 export function AccessDialog() {
   const [open, setOpen] = useState(false);
-  const [plan, setPlan] = useState<PlanId>('free');
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [sent, setSent] = useState<string | null>(null);
@@ -32,7 +30,6 @@ export function AccessDialog() {
       const hit = parseAccessHash(window.location.hash);
       if (!hit) return;
       returnFocus.current = document.activeElement as HTMLElement | null;
-      setPlan(hit.plan);
       setSent(null);
       setOpen(true);
       history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -72,12 +69,13 @@ export function AccessDialog() {
     };
   }, [open]);
 
-  const P = pricingPlans.find((p) => p.id === plan) ?? pricingPlans[0];
+  // only Enterprise is asked for; the other plans are bought in the account area
+  const P = pricingPlans.find((p) => p.id === 'enterprise')!;
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const summary = () =>
     [
-      `Plan: ${P.name} (${P.limits.checks})`,
+      `Plan: ${P.name}`,
       `Name: ${form.name.trim()}`,
       `Work email: ${form.email.trim()}`,
       form.company.trim() && `Company: ${form.company.trim()}`,
@@ -95,8 +93,8 @@ export function AccessDialog() {
     if (!EMAIL_RE.test(form.email.trim())) next.email = 'Please enter a valid work email.';
     setErrors(next);
     if (Object.keys(next).length) return;
-    const body = `Hello SaralMailer team,\n\nPlease set up API access for me.\n\n${summary()}\n\nThank you.`;
-    window.location.href = mailtoHref(`API access request — ${P.name} plan`, body);
+    const body = `Hello SaralMailer team,\n\nI would like to know about the Enterprise plan.\n\n${summary()}\n\nThank you.`;
+    window.location.href = mailtoHref('Enterprise plan request', body);
     setSent(summary());
   };
 
@@ -163,7 +161,7 @@ export function AccessDialog() {
                   ))}
                 </dl>
                 <ol className="mt-5 space-y-2.5 text-sm text-ink-600 dark:text-ink-300">
-                  {['Send this short request', 'We set up your account and API key', 'Log in, copy your key and start checking'].map((t, i) => (
+                  {['Send this short request', 'We agree limits and price with you', 'We set them on your account'].map((t, i) => (
                     <li key={t} className="flex items-center gap-2.5">
                       <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-brand text-[11px] font-bold text-white">{i + 1}</span>
                       {t}
@@ -182,7 +180,7 @@ export function AccessDialog() {
                     Almost done — send the email
                   </h2>
                   <p className="mx-auto mt-2 max-w-sm text-sm text-ink-500 dark:text-ink-400">
-                    Your email app opened with the request filled in. Press send and we'll set up your {P.name} account and API key.
+                    Your email app opened with the request filled in. Press send and we'll come back to you with limits and a price.
                   </p>
                   <div className="mx-auto mt-6 w-full max-w-sm rounded-2xl border border-ink-200 bg-ink-50 p-4 text-left dark:border-ink-700 dark:bg-ink-950/60">
                     <div className="text-xs text-ink-500 dark:text-ink-400">
@@ -208,36 +206,15 @@ export function AccessDialog() {
               ) : (
                 <form onSubmit={submit} noValidate>
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-400">
-                    <KeyRound className="h-4 w-4" /> API access
+                    <KeyRound className="h-4 w-4" /> Enterprise
                   </div>
                   <h2 id="access-title" className="mt-2 pr-8 text-2xl font-bold tracking-tight text-ink-900 dark:text-white">
-                    Get your SaralMailer API key
+                    Talk to us about Enterprise
                   </h2>
                   <p className="mt-1.5 text-sm text-ink-500 dark:text-ink-400">
-                    Pick a plan and tell us a little about your use. Free accounts get {site.freeAccountDaily} checks a day.
+                    For more than 5,000 checks a day. Tell us a little about your use.
                   </p>
 
-                  <fieldset className="mt-5">
-                    <legend className={label}>Plan</legend>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {pricingPlans.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setPlan(p.id)}
-                          aria-pressed={plan === p.id}
-                          className={`rounded-xl border px-3 py-2 text-left transition ${
-                            plan === p.id
-                              ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:bg-brand-950/50'
-                              : 'border-ink-200 hover:border-brand-300 dark:border-ink-700 dark:hover:border-ink-500'
-                          }`}
-                        >
-                          <span className="block truncate text-[13px] font-bold text-ink-900 dark:text-white sm:text-sm">{p.name}</span>
-                          <span className="block text-[11px] text-ink-500 dark:text-ink-400">{p.limits.checks}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div>
@@ -280,7 +257,7 @@ export function AccessDialog() {
                     type="submit"
                     className="group mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.99]"
                   >
-                    <Mail className="h-4 w-4" /> Request {P.name} access
+                    <Mail className="h-4 w-4" /> Send request
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </button>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500 dark:text-ink-400">

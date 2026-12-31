@@ -1,7 +1,7 @@
 import { site } from '@/config/site';
 
 export type Role = 'owner' | 'admin' | 'viewer';
-export type Admin = { id: number; username: string; name: string | null; role: Role };
+export type Admin = { id: number; username: string; name: string | null; role: Role; two_step?: boolean };
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) {
@@ -104,6 +104,7 @@ export type SiteCheck = {
 };
 
 export type Overview = {
+  warnings?: string[];
   days: number;
   site: { checks: Num; visitors: Num; answered: Num; limit_hits: Num; blocked: Num; today: Num; visitors_today: Num; avg_ms: number | null };
   siteDaily: { day: string; checks: Num; visitors: Num; limit_hits: Num }[];

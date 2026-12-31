@@ -87,7 +87,7 @@ export default function History() {
           <Empty text={q || kind || filter ? 'Nothing matches.' : 'No checks yet. They will appear here.'} />
         ) : (
           <div className="scrollbar-thin overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="stack w-full sm:min-w-[640px] text-left text-sm">
               <thead className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">
                 <tr>
                   {['Email', 'Result', 'Detail', 'Confidence', 'Checked in', 'When'].map((h) => (
@@ -98,12 +98,12 @@ export default function History() {
               <tbody className="divide-y divide-ink-200/60 dark:divide-ink-800">
                 {data.rows.map((r) => (
                   <tr key={r.id} className="hover:bg-brand-50/50 dark:hover:bg-brand-950/30">
-                    <td className="break-all px-4 py-3 font-mono text-xs text-ink-900 dark:text-white">{r.email}</td>
-                    <td className="px-4 py-3"><StatusBadge s={r.status ?? (r.job === 'processing' ? 'processing' : 'not_checked')} /></td>
-                    <td className="px-4 py-3 text-xs text-ink-600 dark:text-ink-300">{r.sub_status ? label(r.sub_status) : '—'}</td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-ink-600 dark:text-ink-300">{r.confidence != null ? `${r.confidence}%` : '—'}</td>
-                    <td className="max-w-[180px] truncate px-4 py-3 text-xs text-ink-600 dark:text-ink-300" title={r.list ?? undefined}>{r.kind === 'bulk' ? r.list || 'List' : 'Single check'}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-500 dark:text-ink-400">{when(r.at)}</td>
+                    <td data-th="Email" className="break-all px-4 py-3 font-mono text-xs text-ink-900 dark:text-white">{r.email}</td>
+                    <td data-th="Result" className="px-4 py-3"><StatusBadge s={r.status ?? (r.job === 'processing' ? 'processing' : 'not_checked')} /></td>
+                    <td data-th="Detail" className="px-4 py-3 text-xs text-ink-600 dark:text-ink-300">{r.sub_status ? label(r.sub_status) : '—'}</td>
+                    <td data-th="Confidence" className="px-4 py-3 text-xs tabular-nums text-ink-600 dark:text-ink-300">{r.confidence != null ? `${r.confidence}%` : '—'}</td>
+                    <td data-th="Checked in" className="max-w-[180px] truncate px-4 py-3 text-xs text-ink-600 dark:text-ink-300" title={r.list ?? undefined}>{r.kind === 'bulk' ? r.list || 'List' : 'Single check'}</td>
+                    <td data-th="When" className="whitespace-nowrap px-4 py-3 text-xs text-ink-500 dark:text-ink-400">{when(r.at)}</td>
                   </tr>
                 ))}
               </tbody>

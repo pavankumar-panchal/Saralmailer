@@ -59,21 +59,27 @@ function App() {
           <SectionBoundary name="HowItWorks">
             <HowItWorks />
           </SectionBoundary>
-          <SectionBoundary name="ResultsDashboard">
-            <ResultsDashboard />
-          </SectionBoundary>
-          <SectionBoundary name="AccessTiers">
-            <AccessTiers />
-          </SectionBoundary>
+          <div className="hidden md:block">
+            <SectionBoundary name="ResultsDashboard">
+              <ResultsDashboard />
+            </SectionBoundary>
+          </div>
+          <div className="hidden md:block">
+            <SectionBoundary name="AccessTiers">
+              <AccessTiers />
+            </SectionBoundary>
+          </div>
           <SectionBoundary name="Pricing">
             <Pricing />
           </SectionBoundary>
           <SectionBoundary name="Developers">
             <Developers />
           </SectionBoundary>
-          <SectionBoundary name="WhyChoose">
-            <WhyChoose />
-          </SectionBoundary>
+          <div className="hidden md:block">
+            <SectionBoundary name="WhyChoose">
+              <WhyChoose />
+            </SectionBoundary>
+          </div>
           <SectionBoundary name="UseCases">
             <UseCases />
           </SectionBoundary>

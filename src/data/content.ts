@@ -59,7 +59,7 @@ export const useCases: UseCase[] = [
     title: 'Email Marketing Agencies',
     description: 'Keep every client list clean and every campaign out of the spam folder.',
     uses: ['Clean each client’s list before a campaign goes out', 'Remove typos, throwaway and shared inboxes in one pass', 'Show clients before-and-after list health'],
-    setup: ['Bulk CSV', 'Results as CSV', 'Keys per client'],
+    setup: ['Bulk CSV', 'Results as CSV', 'API key'],
     plan: 'professional',
   },
   {
@@ -114,8 +114,8 @@ export const useCases: UseCase[] = [
     icon: Building2,
     title: 'Enterprise Organizations',
     description: 'Standardize list hygiene across teams, regions and business units.',
-    uses: ['One verification standard for every team and region', 'Separate API keys per team, each with its own limits', 'Volume pricing, invoicing and dedicated onboarding'],
-    setup: ['Keys per team', 'Custom limits', 'Invoicing'],
+    uses: ['One verification standard for every team and region', 'Limits agreed to match the volume you check', 'Volume pricing, invoicing and dedicated onboarding'],
+    setup: ['Custom limits', 'Invoicing'],
     plan: 'enterprise',
   },
 ];
@@ -131,7 +131,7 @@ export const faqs: Faq[] = [
   {
     question: 'How do I get an API key?',
     answer:
-      'Choose “Get API key”, pick a plan and send the short request. We set up your account and API key with that plan’s limits, then you log in to copy the key. Keys can be revoked and replaced at any time.',
+      'Create a free account with your email address, then open “My account” and choose “Create a new key”. It uses the same daily limit as your account, and a new key replaces the one before.',
   },
   {
     question: 'What is email verification?',
@@ -166,7 +166,7 @@ export const faqs: Faq[] = [
   {
     question: 'Does SaralMailer provide an API?',
     answer:
-      'Yes — a REST API (v1) for single checks, bulk lists and usage. Each account has its own API keys, sent as “Authorization: Bearer <key>”, and every answer carries rate-limit headers. The Developers section shows real requests and responses.',
+      'Yes — a REST API (v1) for single checks, bulk lists and usage. Each account has its own API key, sent as “Authorization: Bearer <key>”, and every answer carries rate-limit headers. The Developers section shows real requests and responses.',
   },
   {
     question: 'Can I integrate it with my CRM?',
@@ -176,16 +176,16 @@ export const faqs: Faq[] = [
   {
     question: 'How is my uploaded data protected?',
     answer:
-      'Uploaded lists are treated as confidential data, encrypted in transit, and used only to perform the verification you requested. Data is handled under the platform’s privacy policy and is not sold or shared.',
+      'Uploaded lists are treated as confidential data, encrypted in transit, used only to perform the verification you requested, and not sold or shared.',
   },
   {
     question: 'Can I upgrade my subscription?',
     answer:
-      'Yes. Ask for a different plan through the access form or by email. Your account’s limits change as soon as the update is made, and your existing API keys keep working.',
+      'Yes. Log in, open “Plans” and choose the plan you want. Your limits change as soon as the payment is confirmed, and your API key keeps working. For Enterprise, contact us.',
   },
   {
     question: 'What happens when my credits expire?',
     answer:
-      'Daily allowances — the free checks on this page and the Free plan — reset at midnight IST. Paid plan volumes reset at the start of each billing cycle, and unused checks do not roll over. You can move to a higher plan whenever you need more volume.',
+      'Every plan counts per day, and the count starts again at midnight IST; unused checks do not carry over. A paid plan lasts 30 days (monthly) or 365 days (yearly), does not renew by itself, and then the account returns to the Free plan.',
   },
 ];

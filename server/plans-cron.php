@@ -22,4 +22,5 @@ $pdo = new PDO("pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}
 $keys = pay_keys($pdo, $cfg);
 $paid = $keys ? pay_pending($pdo, $cfg, $keys) : 0;
 $ended = pay_expire($pdo);
+$pdo->exec("INSERT INTO sm_heartbeat (name, at) VALUES ('plans-cron', NOW()) ON CONFLICT (name) DO UPDATE SET at = NOW()");
 if ($paid || $ended) echo date('c') . " plans started: $paid, ended: $ended\n";

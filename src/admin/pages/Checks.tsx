@@ -43,6 +43,7 @@ export default function Checks({ canWrite }: { canWrite: boolean }) {
         set(e.target.value);
         setPage(1);
       }}
+      aria-label={all}
       className={selectCls}
     >
       {opts.map((o) => (
@@ -75,11 +76,11 @@ export default function Checks({ canWrite }: { canWrite: boolean }) {
         >
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email or exact IP" className={`${inputCls} pl-9`} />
+            <input aria-label="Search email or IP" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email or exact IP" className={`${inputCls} pl-9`} />
           </div>
           {sel(outcome, setOutcome, OUTCOMES, 'All outcomes')}
           {sel(status, setStatus, STATUSES, 'All results')}
-          <select value={days} onChange={(e) => (setDays(Number(e.target.value)), setPage(1))} className={selectCls}>
+          <select aria-label="Period" value={days} onChange={(e) => (setDays(Number(e.target.value)), setPage(1))} className={selectCls}>
             {[1, 7, 30, 90, 365].map((d) => (
               <option key={d} value={d}>
                 Last {d === 1 ? '24 h' : `${d} days`}
@@ -107,7 +108,7 @@ export default function Checks({ canWrite }: { canWrite: boolean }) {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack w-full text-sm">
                 <thead className="bg-ink-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:bg-ink-950/40 dark:text-ink-400">
                   <tr>
                     <th className="px-4 py-2.5">Time</th>
@@ -123,17 +124,17 @@ export default function Checks({ canWrite }: { canWrite: boolean }) {
                 <tbody className={loading ? 'opacity-60' : ''}>
                   {data.rows.map((r) => (
                     <tr key={r.id} className="border-t border-ink-100 align-top dark:border-ink-800">
-                      <td className="whitespace-nowrap px-4 py-2.5 text-xs text-ink-500">{when(r.created_at)}</td>
-                      <td className="max-w-[260px] truncate px-3 py-2.5 font-mono text-xs text-ink-900 dark:text-ink-100" title={r.email}>
+                      <td data-th="Time" className="whitespace-nowrap px-4 py-2.5 text-xs text-ink-500">{when(r.created_at)}</td>
+                      <td data-th="Email" className="max-w-[260px] truncate px-3 py-2.5 font-mono text-xs text-ink-900 dark:text-ink-100" title={r.email}>
                         {r.email}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td data-th="Result" className="px-3 py-2.5">
                         <StatusBadge s={r.outcome === 'result' ? r.status : r.outcome} />
                       </td>
-                      <td className="px-3 py-2.5 text-xs text-ink-600 dark:text-ink-300">{r.outcome === 'result' ? label(r.sub_status) : label(r.error_code)}</td>
-                      <td className="px-3 py-2.5 text-xs">{r.charged ? <Badge tone="brand">used</Badge> : <span className="text-ink-400">free</span>}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-ink-500">{r.ms != null ? `${(r.ms / 1000).toFixed(1)} s` : '—'}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5">
+                      <td data-th="Reason" className="px-3 py-2.5 text-xs text-ink-600 dark:text-ink-300">{r.outcome === 'result' ? label(r.sub_status) : label(r.error_code)}</td>
+                      <td data-th="Free check" className="px-3 py-2.5 text-xs">{r.charged ? <Badge tone="brand">used</Badge> : <span className="text-ink-400">free</span>}</td>
+                      <td data-th="Time taken" className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-ink-500">{r.ms != null ? `${(r.ms / 1000).toFixed(1)} s` : '—'}</td>
+                      <td data-th="Visitor IP" className="whitespace-nowrap px-3 py-2.5">
                         <span className="font-mono text-xs text-ink-700 dark:text-ink-300">{r.ip}</span>
                         {canWrite && r.ip && (
                           <button
@@ -147,7 +148,7 @@ export default function Checks({ canWrite }: { canWrite: boolean }) {
                           </button>
                         )}
                       </td>
-                      <td className="max-w-[200px] truncate px-4 py-2.5 text-xs text-ink-500" title={r.user_agent ?? ''}>
+                      <td data-th="Browser" className="max-w-[200px] truncate px-4 py-2.5 text-xs text-ink-500" title={r.user_agent ?? ''}>
                         {r.user_agent ?? '—'}
                       </td>
                     </tr>

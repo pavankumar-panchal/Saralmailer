@@ -43,7 +43,7 @@ const navItems: NavItem[] = [
     children: [
       { label: 'FAQ', description: 'Answers to common questions', href: '#faq' },
       { label: 'API Reference', description: 'Endpoints, keys and code examples', href: '#developers' },
-      { label: 'Get API Access', description: 'Request an account and API key', href: '#get-access' },
+      { label: 'Get API Access', description: 'Create an account and your API key', href: signupHref('free') },
     ],
   },
 ];
@@ -196,7 +196,7 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
                           key={c.label}
                           href={c.href}
                           onClick={() => setMobileOpen(false)}
-                          className="rounded-lg px-3 py-2 text-sm text-ink-500 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400"
+                          className={`rounded-lg px-3 py-2 text-sm text-ink-500 dark:text-ink-400 hover:text-brand-600 dark:hover:text-brand-400 ${['#why', '#dashboard', '#access'].includes(c.href) ? 'md:block hidden' : ''}`}
                         >
                           {c.label}
                         </a>

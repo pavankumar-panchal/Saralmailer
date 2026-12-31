@@ -77,6 +77,9 @@ export default function Overview() {
         !error && <Loading />
       ) : (
         <div className="space-y-5">
+          {data.warnings?.map((w) => (
+            <ErrorNote key={w} text={w} />
+          ))}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Stat icon={Globe2} label="Website checks" value={num(data.site.checks)} sub={`${num(data.site.today)} today`} />
             <Stat icon={Users} label="Unique visitors" value={num(data.site.visitors)} sub={`${num(data.site.visitors_today)} today`} tone="success" />

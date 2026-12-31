@@ -157,18 +157,18 @@ export default function Plans({ user }: { user: User }) {
             <Panel className="mt-8 overflow-hidden">
               <div className="border-b border-ink-200/70 px-6 py-4 text-base font-bold text-ink-900 dark:border-ink-800 dark:text-white">Your payments</div>
               <div className="scrollbar-thin overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
+                <table className="stack w-full sm:min-w-[560px] text-left text-sm">
                   <thead className="text-[10px] uppercase tracking-wider text-ink-500 dark:text-ink-400">
                     <tr>{['Paid on', 'Plan', 'Amount', 'Valid until', 'Payment ID'].map((h) => <th key={h} className="px-6 py-3 font-semibold">{h}</th>)}</tr>
                   </thead>
                   <tbody className="divide-y divide-ink-200/60 dark:divide-ink-800">
                     {data.orders.map((o) => (
                       <tr key={o.id} className="text-ink-700 dark:text-ink-200">
-                        <td className="whitespace-nowrap px-6 py-3">{day(o.paid_at)}</td>
-                        <td className="px-6 py-3">{label(o.plan)}, {o.period}</td>
-                        <td className="px-6 py-3 tabular-nums">{rupees(o.total_paise / 100)}</td>
-                        <td className="whitespace-nowrap px-6 py-3">{day(o.paid_until)}</td>
-                        <td className="break-all px-6 py-3 font-mono text-xs">{o.payment_id ?? '—'}</td>
+                        <td data-th="Paid on" className="whitespace-nowrap px-6 py-3">{day(o.paid_at)}</td>
+                        <td data-th="Plan" className="px-6 py-3">{label(o.plan)}, {o.period}</td>
+                        <td data-th="Amount" className="px-6 py-3 tabular-nums">{rupees(o.total_paise / 100)}</td>
+                        <td data-th="Valid until" className="whitespace-nowrap px-6 py-3">{day(o.paid_until)}</td>
+                        <td data-th="Payment ID" className="break-all px-6 py-3 font-mono text-xs">{o.payment_id ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>

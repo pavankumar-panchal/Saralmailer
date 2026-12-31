@@ -114,23 +114,23 @@ export default function Users({ canWrite }: { canWrite: boolean }) {
           <Empty text="No users yet." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="stack w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-ink-400">
                 <tr>{['User', 'Used today', 'Plan', 'Status', 'Last sign-in', ''].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
                 {rows.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-3">
+                    <td data-th="User" className="px-4 py-3">
                       <button type="button" onClick={() => go(`client/${u.client_id}`)} className="text-left">
                         <span className="block font-semibold text-ink-900 hover:text-brand-600 dark:text-white">{u.name}</span>
                         <span className="block text-xs text-ink-500 dark:text-ink-400">{u.email}</span>
                       </button>
                     </td>
-                    <td className="px-4 py-3"><UsageBar used={n(u.used_today)} quota={u.daily_quota} /></td>
-                    <td className="px-4 py-3"><Badge tone={u.plan && u.plan !== 'free' ? 'brand' : 'ink'}>{label(u.plan ?? 'free')}</Badge></td>
-                    <td className="px-4 py-3"><StatusBadge s={u.status} /></td>
-                    <td className="px-4 py-3 text-xs text-ink-500 dark:text-ink-400">{ago(u.last_login_at)}</td>
+                    <td data-th="Used today" className="px-4 py-3"><UsageBar used={n(u.used_today)} quota={u.daily_quota} /></td>
+                    <td data-th="Plan" className="px-4 py-3"><Badge tone={u.plan && u.plan !== 'free' ? 'brand' : 'ink'}>{label(u.plan ?? 'free')}</Badge></td>
+                    <td data-th="Status" className="px-4 py-3"><StatusBadge s={u.status} /></td>
+                    <td data-th="Last sign-in" className="px-4 py-3 text-xs text-ink-500 dark:text-ink-400">{ago(u.last_login_at)}</td>
                     <td className="px-4 py-3">
                       {canWrite && u.status !== 'removed' && (
                         <div className="flex justify-end gap-1.5">

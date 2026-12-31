@@ -71,22 +71,22 @@ export default function Payments() {
           <Empty text="No orders yet." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="stack w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-ink-400">
                 <tr>{['Started', 'User', 'Plan', 'Amount', 'Status', 'Payment ID'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
                 {data.orders.map((o) => (
                   <tr key={o.id} className="text-ink-700 dark:text-ink-200">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs">{when(o.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td data-th="Started" className="whitespace-nowrap px-4 py-3 text-xs">{when(o.created_at)}</td>
+                    <td data-th="User" className="px-4 py-3">
                       <span className="block font-semibold text-ink-900 dark:text-white">{o.name}</span>
                       <span className="block text-xs text-ink-500 dark:text-ink-400">{o.email}</span>
                     </td>
-                    <td className="px-4 py-3">{label(o.plan)}, {o.period}</td>
-                    <td className="px-4 py-3 tabular-nums">₹{(o.total_paise / 100).toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3"><Badge tone={o.status === 'paid' ? 'success' : 'ink'}>{o.status === 'paid' ? 'Paid' : 'Not paid'}</Badge></td>
-                    <td className="break-all px-4 py-3 font-mono text-xs">{o.payment_id ?? '—'}</td>
+                    <td data-th="Plan" className="px-4 py-3">{label(o.plan)}, {o.period}</td>
+                    <td data-th="Amount" className="px-4 py-3 tabular-nums">₹{(o.total_paise / 100).toLocaleString('en-IN')}</td>
+                    <td data-th="Status" className="px-4 py-3"><Badge tone={o.status === 'paid' ? 'success' : 'ink'}>{o.status === 'paid' ? 'Paid' : 'Not paid'}</Badge></td>
+                    <td data-th="Payment ID" className="break-all px-4 py-3 font-mono text-xs">{o.payment_id ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

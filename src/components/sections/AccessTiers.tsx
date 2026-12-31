@@ -44,7 +44,7 @@ export function AccessTiers() {
           <Layers className="h-7 w-7" />
         </span>
       ),
-      points: ['Bulk lists up to 100,000 a job', 'More keys, higher request rates', 'Custom limits on Enterprise'],
+      points: ['Lists of up to 5,000 at a time', '1,000 or 5,000 checks a day', 'Custom limits on Enterprise'],
       cta: { label: 'Compare plans', href: '#pricing' },
     },
   ];

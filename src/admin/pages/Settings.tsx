@@ -54,7 +54,7 @@ export default function Settings({ canWrite }: { canWrite: boolean }) {
                 <div className="text-sm font-semibold text-ink-900 dark:text-white">Pause live checks</div>
                 <div className="text-xs text-ink-500 dark:text-ink-400">Visitors see a maintenance message; samples still replay.</div>
               </div>
-              <Toggle on={form.paused} onChange={(v) => setForm({ ...form, paused: v })} disabled={!canWrite} />
+              <Toggle name="Pause live checks" on={form.paused} onChange={(v) => setForm({ ...form, paused: v })} disabled={!canWrite} />
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400">
@@ -80,7 +80,7 @@ export default function Settings({ canWrite }: { canWrite: boolean }) {
                 if (ip.trim()) save({ blocked_ips: [...form.blocked_ips, ip.trim()] }).then(() => setIp(''));
               }}
             >
-              <Input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="e.g. 203.0.113.7" className="font-mono" />
+              <Input aria-label="IP address to block" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="e.g. 203.0.113.7" className="font-mono" />
               <Btn type="submit" icon={Plus} loading={busy}>
                 Block
               </Btn>

@@ -94,11 +94,22 @@ if ($r === 'login' && $method === 'POST') {
     $p = (string)($body['password'] ?? '');
     $admin = $u !== '' ? one("SELECT * FROM sm_admins WHERE lower(username) = lower(?)", [$u]) : null;
     $ok = $admin && $admin['status'] === 'active' && password_verify($p, $admin['password_hash']);
-    q("INSERT INTO sm_login_attempts (ip, ok) VALUES (?, ?)", [$ip, $ok ? 'true' : 'false']);
-    if (!$ok) {
-        usleep(400000); // slow down guessing
-        fail(401, 'Wrong username or password.', 'bad_credentials');
+    $step = null;
+    if ($ok && !empty($admin['totp_sealed'])) {
+        $code = trim((string)($body['code'] ?? ''));
+        if ($code === '') fail(401, 'Enter the code from your authenticator app.', 'code_required');
+        require_once __DIR__ . '/mail-lib.php';
+        require_once __DIR__ . '/totp.php';
+        $ucfg = json_decode((string)@file_get_contents(CFG_HOME . '/.saralmailer_users.json'), true) ?: [];
+        $step = totp_check(unseal($ucfg, $admin['totp_sealed']), $code, (int)$admin['totp_step']);
     }
+    $passed = $ok && (empty($admin['totp_sealed']) || $step !== null);
+    q("INSERT INTO sm_login_attempts (ip, ok) VALUES (?, ?)", [$ip, $passed ? 'true' : 'false']);
+    if (!$passed) {
+        usleep(400000); // slow down guessing
+        $ok ? fail(401, 'That code is not right. Enter the newest one.', 'bad_code') : fail(401, 'Wrong username or password.', 'bad_credentials');
+    }
+    if ($step !== null) q("UPDATE sm_admins SET totp_step = ? WHERE id = ?", [$step, $admin['id']]);
     if (password_needs_rehash($admin['password_hash'], PASSWORD_DEFAULT)) {
         q("UPDATE sm_admins SET password_hash = ? WHERE id = ?", [password_hash($p, PASSWORD_DEFAULT), $admin['id']]);
     }
@@ -133,7 +144,40 @@ function need_owner(): void { global $me; if ($me['role'] !== 'owner') fail(403,
 
 try {
     // ── account ───────────────────────────────────────────────────────
-    if ($r === 'me' && $method === 'GET') out(['admin' => $me]);
+    if ($r === 'me' && $method === 'GET') {
+        $two = (bool)val("SELECT to_jsonb(a) ->> 'totp_sealed' IS NOT NULL FROM sm_admins a WHERE id = ?", [$me['id']]);
+        out(['admin' => $me + ['two_step' => $two]]);
+    }
+
+    // two-step sign-in: start (shows the secret), confirm with a code, or switch off; each asks for the password
+    if ($r === 'totp' && $method === 'POST') {
+        require_once __DIR__ . '/mail-lib.php';
+        require_once __DIR__ . '/totp.php';
+        $ucfg = json_decode((string)@file_get_contents(CFG_HOME . '/.saralmailer_users.json'), true) ?: [];
+        if (empty($ucfg['secret'])) fail(503, 'Not set up yet (run user-setup.php).', 'not_configured');
+        $action = (string)($body['action'] ?? '');
+        $row = one("SELECT password_hash, totp_pending FROM sm_admins WHERE id = ?", [$me['id']]);
+        if ($action === 'confirm') {
+            $step = $row['totp_pending'] ? totp_check(unseal($ucfg, $row['totp_pending']), (string)($body['code'] ?? '')) : null;
+            if ($step === null) fail(400, 'That code is not right. Enter the newest one.', 'bad_code');
+            q("UPDATE sm_admins SET totp_sealed = totp_pending, totp_pending = NULL, totp_step = ? WHERE id = ?", [$step, $me['id']]);
+            q("DELETE FROM sm_sessions WHERE admin_id = ? AND token_hash <> ?", [$me['id'], hash('sha256', $token)]);
+            audit($me, 'two_step_on');
+            out(['ok' => true]);
+        }
+        if (!password_verify((string)($body['password'] ?? ''), $row['password_hash'])) fail(400, 'The current password is wrong.', 'bad_password');
+        if ($action === 'start') {
+            $secret = totp_secret();
+            q("UPDATE sm_admins SET totp_pending = ? WHERE id = ?", [seal($ucfg, $secret), $me['id']]);
+            out(['secret' => $secret, 'uri' => 'otpauth://totp/SaralMailer%20admin:' . rawurlencode($me['username']) . "?secret=$secret&issuer=SaralMailer"]);
+        }
+        if ($action === 'off') {
+            q("UPDATE sm_admins SET totp_sealed = NULL, totp_pending = NULL WHERE id = ?", [$me['id']]);
+            audit($me, 'two_step_off');
+            out(['ok' => true]);
+        }
+        fail(400, 'Unknown action.', 'invalid_input');
+    }
 
     if ($r === 'logout' && $method === 'POST') {
         q("DELETE FROM sm_sessions WHERE token_hash = ?", [hash('sha256', $token)]);
@@ -197,7 +241,17 @@ try {
                FROM api_usage_hourly u JOIN api_clients c ON c.id = u.client_id
               WHERE u.hour > NOW() - make_interval(days => ?) GROUP BY c.id, c.name ORDER BY 3 DESC LIMIT 6", [$days]);
         $recent = all("SELECT id, created_at, email, outcome, status, sub_status, ms, ip FROM sm_site_checks ORDER BY id DESC LIMIT 8");
-        out(compact('days', 'site', 'siteDaily', 'statuses', 'domains', 'api', 'apiToday', 'apiDaily', 'clients', 'topClients', 'recent'));
+        $warnings = [];
+        if (val("SELECT to_regclass('sm_heartbeat')")) {
+            if (!val("SELECT 1 FROM sm_heartbeat WHERE name = 'plans-cron' AND at > NOW() - INTERVAL '30 minutes'")) $warnings[] = 'The job that confirms payments and ends plans has not run for 30 minutes.';
+        }
+        if (val("SELECT 1 FROM api_jobs j WHERE j.status = 'processing' AND j.created_at < NOW() - INTERVAL '30 minutes'
+                   AND NOT EXISTS (SELECT 1 FROM api_emails e WHERE e.job_id = j.id AND e.checked_at > NOW() - INTERVAL '30 minutes') LIMIT 1")) {
+            $warnings[] = 'A check has made no progress for 30 minutes: the checking service may have stopped.';
+        }
+        $fileMail = json_decode((string)@file_get_contents(CFG_HOME . '/.saralmailer_users.json'), true)['mail'] ?? [];
+        if (empty($fileMail['host']) && empty($fileMail['transport']) && val("SELECT to_regclass('sm_mail_settings')") && !val("SELECT 1 FROM sm_mail_settings WHERE id = 1")) $warnings[] = 'Code mail is not set, so nobody can register (Code mail (SMTP)).';
+        out(compact('warnings', 'days', 'site', 'siteDaily', 'statuses', 'domains', 'api', 'apiToday', 'apiDaily', 'clients', 'topClients', 'recent'));
     }
 
     // ── website checks ────────────────────────────────────────────────
@@ -516,6 +570,8 @@ try {
         if (!empty($body['password'])) {
             if (strlen((string)$body['password']) < 10) fail(400, 'Use at least 10 characters.', 'weak_password');
             q("UPDATE sm_admins SET password_hash = ? WHERE id = ?", [password_hash((string)$body['password'], PASSWORD_DEFAULT), $id]);
+            // a reset password also clears two-step sign-in: the way back in for a lost phone
+            if (val("SELECT to_jsonb(a) ? 'totp_sealed' FROM sm_admins a WHERE id = ?", [$id])) q("UPDATE sm_admins SET totp_sealed = NULL, totp_pending = NULL WHERE id = ?", [$id]);
             $ch['password'] = 'reset';
         }
         if (($ch['status'] ?? '') === 'disabled' || isset($ch['password'])) q("DELETE FROM sm_sessions WHERE admin_id = ?", [$id]);

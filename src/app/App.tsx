@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, CreditCard, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CreditCard, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, Trash2, UserCog, type LucideIcon } from 'lucide-react';
 import { Btn, ErrorNote, Field, Input, KeyReveal, Loading } from '@/admin/ui';
 import { label, num } from '@/admin/lib';
 import { useTheme } from '@/hooks/useTheme';
@@ -107,6 +107,70 @@ function ApiKeyCard() {
   );
 }
 
+function NameCard({ user }: { user: User }) {
+  const [name, setName] = useState(user.name);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api('profile', { body: { name } });
+      setMsg({ ok: true, text: 'Name saved.' });
+    } catch (e2) {
+      setMsg({ ok: false, text: (e2 as Error).message });
+    }
+  };
+  return (
+    <Panel className="h-full p-6">
+      <PanelTitle icon={UserCog} sub={user.email}>Your name</PanelTitle>
+      <form onSubmit={submit} className="mt-4 space-y-3">
+        <Field label="Name">
+          <Input autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} required />
+        </Field>
+        {msg && (msg.ok ? <p role="status" className="text-sm font-semibold text-success-600">{msg.text}</p> : <ErrorNote text={msg.text} />)}
+        <Btn type="submit" variant="primary">Save name</Btn>
+      </form>
+    </Panel>
+  );
+}
+
+function DeleteCard() {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api('delete', { body: { password } });
+      session.clear();
+      window.location.assign(import.meta.env.BASE_URL);
+    } catch (e2) {
+      setErr((e2 as Error).message);
+    }
+  };
+  return (
+    <Panel className="h-full p-6">
+      <PanelTitle icon={Trash2} sub="This cannot be undone">Delete account</PanelTitle>
+      <p className="my-4 text-sm leading-relaxed text-ink-500 dark:text-ink-400">
+        Your sign-in, API keys, lists, results and history are removed. Time left on a paid plan is lost. Payment records are kept for accounts.
+      </p>
+      {!open ? (
+        <Btn variant="danger" icon={Trash2} onClick={() => setOpen(true)}>Delete my account</Btn>
+      ) : (
+        <form onSubmit={submit} className="space-y-3">
+          <Field label="Your password, to confirm">
+            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus />
+          </Field>
+          {err && <ErrorNote text={err} />}
+          <div className="flex gap-2">
+            <Btn type="submit" variant="danger" icon={Trash2}>Delete for good</Btn>
+            <Btn type="button" onClick={() => (setOpen(false), setPassword(''), setErr(null))}>Keep my account</Btn>
+          </div>
+        </form>
+      )}
+    </Panel>
+  );
+}
+
 function Account({ user }: { user: User }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -127,6 +191,8 @@ function Account({ user }: { user: User }) {
       <Headline title="Your account," accent={`${user.name.split(' ')[0]}.`} sub={user.email} />
       <div className="grid items-stretch gap-5 md:grid-cols-2">
       <ApiKeyCard />
+      <NameCard user={user} />
+      <DeleteCard />
       <Panel className="h-full p-6">
         <PanelTitle icon={Lock} sub="At least 8 characters">Change password</PanelTitle>
         <form onSubmit={submit} className="mt-4 space-y-3">
@@ -181,6 +247,14 @@ export default function App() {
     };
   }, []);
 
+  // a visitor who chose a paid plan on the website signs up first, then lands on the plans
+  const [next, setNext] = useState(() => (new URLSearchParams(window.location.search).get('next') === 'plans' ? 'plans' : null));
+  useEffect(() => {
+    if (!user || !next) return;
+    setNext(null);
+    window.history.replaceState(null, '', `${window.location.pathname}#/${next}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, [user, next]);
   if (checking) return <Loading />;
   if (!user && down && session.get()) {
     return <div className="mx-auto max-w-md space-y-3 p-8"><ErrorNote text={down} /><Btn onClick={() => window.location.reload()}>Try again</Btn></div>;
@@ -204,10 +278,10 @@ export default function App() {
       key={x.id}
       href={`#/${x.id}`}
       aria-current={page === x.id ? 'page' : undefined}
-      className={`relative flex flex-1 shrink-0 items-center justify-center gap-3 rounded-xl px-2 py-2.5 sm:px-3.5 lg:flex-none lg:justify-start text-sm font-semibold transition-colors ${page === x.id ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-brand-600 dark:text-ink-400 dark:hover:text-brand-300'}`}
+      className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] sm:flex-row sm:gap-3 sm:px-3.5 sm:py-2.5 sm:text-sm lg:flex-none lg:justify-start font-semibold transition-colors ${page === x.id ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-brand-600 dark:text-ink-400 dark:hover:text-brand-300'}`}
     >
       {page === x.id && <span className="absolute inset-0 rounded-xl bg-white/80 shadow-soft ring-1 ring-brand-200 dark:bg-brand-950/60 dark:ring-brand-900" />}
-      <x.icon className="relative hidden h-4 w-4 sm:block" />
+      <x.icon className="relative h-4 w-4 shrink-0" />
       <span className="relative whitespace-nowrap">{x.label}</span>
     </a>
   );
@@ -261,7 +335,7 @@ export default function App() {
             </Btn>
           </div>
         </header>
-        <nav aria-label="Account" className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-1 lg:hidden">
+        <nav aria-label="Account" className="flex gap-0.5 px-2 pb-1 lg:hidden">
           {NAV.map(link)}
         </nav>
         </div>

@@ -47,7 +47,7 @@ export default function Audit() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack w-full text-sm">
                 <thead className="bg-ink-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:bg-ink-950/40 dark:text-ink-400">
                   <tr>
                     <th className="px-5 py-2.5">When</th>
@@ -61,16 +61,16 @@ export default function Audit() {
                 <tbody>
                   {data.rows.map((r) => (
                     <tr key={r.id} className="border-t border-ink-100 align-top dark:border-ink-800">
-                      <td className="whitespace-nowrap px-5 py-2.5 text-xs text-ink-500">{when(r.created_at)}</td>
-                      <td className="px-3 py-2.5 text-xs font-semibold text-ink-800 dark:text-ink-100">{r.admin_name ?? '—'}</td>
-                      <td className="px-3 py-2.5">
+                      <td data-th="When" className="whitespace-nowrap px-5 py-2.5 text-xs text-ink-500">{when(r.created_at)}</td>
+                      <td data-th="Admin" className="px-3 py-2.5 text-xs font-semibold text-ink-800 dark:text-ink-100">{r.admin_name ?? '—'}</td>
+                      <td data-th="Action" className="px-3 py-2.5">
                         <Badge tone={TONE[r.action] ?? 'ink'}>{label(r.action)}</Badge>
                       </td>
-                      <td className="max-w-[200px] truncate px-3 py-2.5 text-xs text-ink-700 dark:text-ink-200">{r.target || '—'}</td>
-                      <td className="max-w-[380px] px-3 py-2.5">
+                      <td data-th="Target" className="max-w-[200px] truncate px-3 py-2.5 text-xs text-ink-700 dark:text-ink-200">{r.target || '—'}</td>
+                      <td data-th="Details" className="max-w-[380px] px-3 py-2.5">
                         <Detail d={r.detail} />
                       </td>
-                      <td className="whitespace-nowrap px-5 py-2.5 font-mono text-xs text-ink-500">{r.ip}</td>
+                      <td data-th="IP" className="whitespace-nowrap px-5 py-2.5 font-mono text-xs text-ink-500">{r.ip}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -66,6 +66,7 @@ const NAV: { id: string; label: string; icon: LucideIcon; owner?: boolean }[] = 
 function Login({ onDone }: { onDone: (a: Admin) => void }) {
   const [username, setU] = useState('');
   const [password, setP] = useState('');
+  const [code, setCode] = useState<string | null>(null); // asked for once the server says so
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -74,11 +75,12 @@ function Login({ onDone }: { onDone: (a: Admin) => void }) {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api<{ token: string; admin: Admin }>('login', { method: 'POST', body: { username, password } });
+      const r = await api<{ token: string; admin: Admin }>('login', { method: 'POST', body: { username, password, code: code ?? '' } });
       session.set(r.token);
       onDone(r.admin);
     } catch (e2) {
-      setErr((e2 as ApiError).message);
+      if ((e2 as ApiError).code === 'code_required') setCode('');
+      else setErr((e2 as ApiError).message);
     } finally {
       setBusy(false);
     }
@@ -114,6 +116,11 @@ function Login({ onDone }: { onDone: (a: Admin) => void }) {
           <Field label="Password">
             <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setP(e.target.value)} required />
           </Field>
+          {code !== null && (
+            <Field label="Code from your authenticator app">
+              <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} required />
+            </Field>
+          )}
           {err && <ErrorNote text={err} />}
           <Btn type="submit" variant="primary" loading={busy} icon={LogIn} className="w-full py-2.5">
             Sign in
@@ -220,7 +227,7 @@ export default function AdminApp() {
             </Btn>
           </div>
         </div>
-        <nav className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:px-3 lg:pb-0" aria-label="Admin">
+        <nav className="grid grid-cols-4 gap-1 px-3 pb-3 sm:flex sm:flex-wrap lg:flex-col lg:flex-nowrap lg:pb-0" aria-label="Admin">
           {nav.map((x) => {
             const on = active === x.id;
             return (
@@ -228,7 +235,7 @@ export default function AdminApp() {
                 key={x.id}
                 href={`#/${x.id}`}
                 aria-current={on ? 'page' : undefined}
-                className={`relative flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                className={`relative flex min-w-0 shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10px] leading-tight font-semibold transition-colors sm:flex-row sm:gap-2.5 sm:px-3 sm:py-2 sm:text-left sm:text-sm ${
                   on ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:bg-ink-100 hover:text-ink-800 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-ink-100'
                 }`}
               >

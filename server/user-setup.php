@@ -65,6 +65,9 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS sm_mail_settings (
 require __DIR__ . '/mail-lib.php';
 require __DIR__ . '/pay-lib.php';
 foreach (PAY_TABLES as $sql) $pdo->exec($sql);
+// two-step sign-in for admins, and when the scheduled job last ran
+$pdo->exec('ALTER TABLE sm_admins ADD COLUMN IF NOT EXISTS totp_sealed TEXT, ADD COLUMN IF NOT EXISTS totp_pending TEXT, ADD COLUMN IF NOT EXISTS totp_step BIGINT NOT NULL DEFAULT 0');
+$pdo->exec('CREATE TABLE IF NOT EXISTS sm_heartbeat (name VARCHAR(40) PRIMARY KEY, at TIMESTAMPTZ NOT NULL)');
 echo "tables:  ready (sm_users, sm_user_sessions, sm_user_codes, sm_user_attempts, sm_mail_settings, sm_pay_settings, sm_orders, sm_subscriptions)\n";
 
 $file = "$home/.saralmailer_users.json";

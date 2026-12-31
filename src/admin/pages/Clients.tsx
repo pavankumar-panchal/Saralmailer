@@ -155,9 +155,9 @@ export default function Clients({ canWrite }: { canWrite: boolean }) {
         <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 p-4 dark:border-ink-800">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" className={`${inputCls} pl-9`} />
+            <input aria-label="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" className={`${inputCls} pl-9`} />
           </div>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectCls}>
+          <select aria-label="Client status" value={status} onChange={(e) => setStatus(e.target.value)} className={selectCls}>
             <option value="">Active & suspended</option>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
@@ -175,7 +175,7 @@ export default function Clients({ canWrite }: { canWrite: boolean }) {
           <Empty text="No clients here." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="stack w-full text-sm">
               <thead className="bg-ink-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-500 dark:bg-ink-950/40 dark:text-ink-400">
                 <tr>
                   <th className="px-5 py-2.5">Client</th>
@@ -192,21 +192,21 @@ export default function Clients({ canWrite }: { canWrite: boolean }) {
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id} onClick={() => go(`client/${c.id}`)} className="cursor-pointer border-t border-ink-100 transition hover:bg-brand-50/40 dark:border-ink-800 dark:hover:bg-ink-800/40">
-                    <td className="px-5 py-3">
+                    <td data-th="Client" className="px-5 py-3">
                       <div className="font-semibold text-ink-900 dark:text-white">{c.name}</div>
                       <div className="text-xs text-ink-500">{c.contact_email ?? `#${c.id}`}</div>
                     </td>
-                    <td className="px-3 py-3">{c.plan ? <Badge tone="brand">{label(c.plan)}</Badge> : <span className="text-xs text-ink-400">—</span>}</td>
-                    <td className="px-3 py-3">
+                    <td data-th="Plan" className="px-3 py-3">{c.plan ? <Badge tone="brand">{label(c.plan)}</Badge> : <span className="text-xs text-ink-400">—</span>}</td>
+                    <td data-th="Status" className="px-3 py-3">
                       <StatusBadge s={c.status} />
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-th="Used today" className="px-3 py-3">
                       <UsageBar used={n(c.used_today)} quota={c.daily_quota} />
                     </td>
-                    <td className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.rate_limit_per_min)}</td>
-                    <td className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.keys)}</td>
-                    <td className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.emails_30d)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-ink-500">{ago(c.last_used_at)}</td>
+                    <td data-th="Req / min" className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.rate_limit_per_min)}</td>
+                    <td data-th="Keys" className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.keys)}</td>
+                    <td data-th="Emails · 30 d" className="px-3 py-3 tabular-nums text-ink-700 dark:text-ink-200">{num(c.emails_30d)}</td>
+                    <td data-th="Last used" className="whitespace-nowrap px-3 py-3 text-xs text-ink-500">{ago(c.last_used_at)}</td>
                     <td className="px-3 py-3 text-ink-400">
                       <ChevronRight className="h-4 w-4" />
                     </td>

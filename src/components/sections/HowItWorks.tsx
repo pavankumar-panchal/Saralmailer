@@ -7,7 +7,7 @@ const steps = [
   {
     icon: Upload,
     title: 'Upload Your Email List',
-    description: 'Drag in a CSV or paste addresses — everything from a handful to hundreds of thousands.',
+    description: 'Drag in a CSV or paste addresses — from a handful to thousands in one go.',
   },
   {
     icon: Cpu,

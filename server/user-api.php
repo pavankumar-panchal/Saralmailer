@@ -11,6 +11,7 @@
  *   POST ?r=reset  {email,code,password}
  *   signed in ("Authorization: Bearer <token>"):
  *   GET  ?r=me        POST ?r=logout        POST ?r=password {current,next}
+ *   POST ?r=profile {name}   POST ?r=delete {password}   removes the account and everything it checked
  *   POST ?r=apikey    a new personal API key, shown once (the one made before stops working)
  *   POST ?r=validate {email}                GET ?r=check&id=val_…
  *   GET  ?r=history&page=&kind=&filter=&q=&format=csv      every address this account has checked
@@ -228,6 +229,8 @@ try {
         if ($name === '' || mb_strlen($name) > 120) fail(400, 'Enter your name.', 'invalid_input');
         $pw = clean_password($body['password'] ?? '');
         if (one('SELECT id FROM sm_users WHERE mailbox = ?', [mailbox_key($email)])) fail(409, 'There is already an account for this email. Sign in instead.', 'exists');
+        // deleting and signing up again must not hand out a fresh day of free checks
+        if (val("SELECT 1 FROM sm_user_attempts WHERE k = ? AND at > NOW() - INTERVAL '1 day'", ['deleted:' . mailbox_key($email)])) fail(429, 'This account was just deleted. You can create it again tomorrow.', 'recently_deleted');
         send_code($cfg, $email, 'signup', ['name' => $name, 'hash' => password_hash($pw, PASSWORD_DEFAULT)]);
         out(['ok' => true]);
     }
@@ -304,6 +307,31 @@ try {
         if (!password_verify((string)($body['current'] ?? ''), $me['password_hash'])) fail(400, 'The current password is wrong.', 'bad_password');
         q('UPDATE sm_users SET password_hash = ? WHERE id = ?', [password_hash(clean_password($body['next'] ?? ''), PASSWORD_DEFAULT), $uid]);
         q('DELETE FROM sm_user_sessions WHERE user_id = ? AND token_hash <> ?', [$uid, hash('sha256', $token)]);
+        out(['ok' => true]);
+    }
+
+    if ($r === 'profile' && $method === 'POST') {
+        $name = trim((string)($body['name'] ?? ''));
+        if ($name === '' || mb_strlen($name) > 120) fail(400, 'Enter your name.', 'invalid_input');
+        q('UPDATE sm_users SET name = ? WHERE id = ?', [$name, $uid]);
+        q('UPDATE api_clients SET name = ? WHERE id = ?', [$name, $me['client_id']]);
+        out(['user' => account($uid)]);
+    }
+
+    if ($r === 'delete' && $method === 'POST') {
+        throttle("pw:$uid", 8, 900, 'Too many attempts. Try again in 15 minutes.');
+        if (!password_verify((string)($body['password'] ?? ''), $me['password_hash'])) fail(400, 'The password is wrong.', 'bad_password');
+        $cid = (int)$me['client_id'];
+        $pdo->beginTransaction();
+        q('DELETE FROM api_jobs WHERE client_id = ?', [$cid]);                       // their addresses and results go with the jobs
+        q("UPDATE api_keys SET status = 'revoked', revoked_at = NOW() WHERE client_id = ? AND status = 'active'", [$cid]);
+        // the client row stays, without the person: payment records hang from it
+        q("UPDATE api_clients SET status = 'removed', name = 'Deleted account', contact_email = NULL, notes = NULL WHERE id = ?", [$cid]);
+        if (pay_ready($pdo)) q('DELETE FROM sm_subscriptions WHERE client_id = ?', [$cid]);
+        q('DELETE FROM sm_user_codes WHERE email = ?', [$me['email']]);
+        q('DELETE FROM sm_users WHERE id = ?', [$uid]);                              // sign-ins go with it
+        q('INSERT INTO sm_user_attempts (k) VALUES (?)', ['deleted:' . $me['mailbox']]);
+        $pdo->commit();
         out(['ok' => true]);
     }
 

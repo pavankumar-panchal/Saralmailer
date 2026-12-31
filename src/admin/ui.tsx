@@ -1,6 +1,6 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Check, Copy, Inbox, Loader2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Eye, EyeOff, Inbox, Loader2, X, type LucideIcon } from 'lucide-react';
 import { inputCls, label, num, STATUS_TONE, type Tone } from './lib';
 
 const TONE: Record<Tone, string> = {
@@ -110,15 +110,28 @@ export function Field({ label: l, hint, children }: { label: string; hint?: stri
     </label>
   );
 }
+/** A text box; a password box also has a button that shows what is typed. */
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${inputCls} ${props.className ?? ''}`} />;
+  const [show, setShow] = useState(false);
+  const cls = `${inputCls} ${props.className ?? ''}`;
+  if (props.type !== 'password') return <input {...props} className={cls} />;
+  const Icon = show ? EyeOff : Eye;
+  return (
+    <span className="relative block">
+      <input {...props} type={show ? 'text' : 'password'} className={`${cls} pr-10`} />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-400 hover:text-brand-600">
+        <Icon className="h-4 w-4" />
+      </button>
+    </span>
+  );
 }
 
-export function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function Toggle({ on, onChange, disabled, name }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; name?: string }) {
   return (
     <button
       type="button"
       role="switch"
+      aria-label={name}
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}

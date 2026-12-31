@@ -39,7 +39,7 @@ export const pricingPlans: PricingPlan[] = [
     yearly: 0,
     currency: '₹',
     cta: 'Get free account',
-    limits: { checks: '100 / day', rpm: '10 / min', keys: '1', bulk: '100' },
+    limits: { checks: '100 / day', rpm: '60 / min', keys: '1', bulk: '100' },
     features: [
       'Single checks in the dashboard and API',
       'Syntax, domain, MX and SMTP checks',
@@ -91,7 +91,7 @@ export const pricingPlans: PricingPlan[] = [
     yearly: null,
     currency: '₹',
     cta: 'Talk to us',
-    limits: { checks: 'Custom', rpm: 'Custom', keys: 'Custom', bulk: '500,000' },
+    limits: { checks: 'Custom', rpm: 'Custom', keys: 'Custom', bulk: 'Custom' },
     features: [
       'Everything in Professional',
       'Volume pricing and invoicing',

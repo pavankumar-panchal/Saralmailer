@@ -47,7 +47,7 @@ export type SiteConfig = {
 
 export const site: SiteConfig = {
   name: 'SaralMailer',
-  url: 'https://pavankumar-panchal.github.io/Saralmailer/',
+  url: 'https://saralmailer.com/',
   verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
   adminApiUrl: import.meta.env.VITE_ADMIN_API_URL || 'https://relyonmails2.com/saralmailer-api/admin-api.php',
   userApiUrl: import.meta.env.VITE_USER_API_URL || 'https://relyonmails2.com/saralmailer-api/user-api.php',
@@ -83,12 +83,16 @@ export const signedIn = () => {
 };
 
 /**
- * The free plan is signed up for directly; a paid plan is asked for with the request form. Someone already signed in
- * goes into their account instead: to their API key, or to the plans.
+ * Free and paid plans are signed up for directly (a paid one goes on to the Plans page); Enterprise is asked for with the
+ * request form. Someone already signed in goes into their account instead: to their API key, or to the plans.
  */
 export const signupHref = (plan?: string) => {
-  if (site.loginUrl && signedIn()) return `${site.loginUrl}#/${!plan || plan === 'free' ? 'account' : 'plans'}`;
-  return site.signupUrl && (!plan || plan === 'free') ? site.signupUrl : plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH;
+  if (plan === 'enterprise') return `${ACCESS_HASH}/enterprise`;
+  const paid = !!plan && plan !== 'free';
+  if (site.loginUrl && signedIn()) return `${site.loginUrl}#/${paid ? 'plans' : 'account'}`;
+  if (!site.signupUrl) return ACCESS_HASH;
+  // "?next=plans": the account area opens the plans once the new account is made
+  return paid ? site.signupUrl.replace('#', '?next=plans#') : site.signupUrl;
 };
 export const salesHref = () => site.salesUrl ?? signupHref('enterprise');
 export const mailtoHref = (subject: string, body = '') =>

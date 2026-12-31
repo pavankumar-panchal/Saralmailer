@@ -201,3 +201,14 @@
     scrollbar-color: var(--sb-firefox) var(--sb-track);
   }
 }
+
+/* phones: a table with the "stack" class shows each row as its own block, every cell named by its data-th */
+@media (max-width: 639px) {
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tr { display: block; width: 100%; }
+  table.stack tr { padding: 0.625rem 0; }
+  table.stack td { display: flex; max-width: none; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 1rem; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+  table.stack td[data-th]:not([data-th=''])::before { content: attr(data-th); flex-shrink: 0; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6; }
+  table.stack td > * { min-width: 0; }
+  table.stack td > div { min-width: 9rem; }
+}

@@ -238,7 +238,7 @@ export function Features() {
           <SectionHeading
             eyebrow="Features"
             title="Everything you need for a spotless list"
-            description="Twelve focused capabilities that take an address from unknown to verified — one at a time or a hundred thousand at once."
+            description="Twelve focused capabilities that take an address from unknown to verified — one at a time or thousands in one list."
           />
         </Reveal>
 
