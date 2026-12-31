@@ -125,6 +125,33 @@ function send_mail(array $cfg, string $to, string $subject, string $text): void 
     $mail->send();
 }
 
+/**
+ * One request to the validation API over a plain socket. The web PHP on the API server has neither curl nor
+ * allow_url_fopen, so neither is used. Returns [status, body], or null when no answer came.
+ */
+function http_call(string $verb, string $url, array $headers, ?string $body): ?array {
+    $u = parse_url($url);
+    $tls = ($u['scheme'] ?? '') === 'https';
+    $port = $u['port'] ?? ($tls ? 443 : 80);
+    $sock = @stream_socket_client(($tls ? 'tls' : 'tcp') . "://{$u['host']}:$port", $errno, $errstr, 5, STREAM_CLIENT_CONNECT,
+        stream_context_create($tls ? ['ssl' => ['peer_name' => $u['host'], 'SNI_enabled' => true]] : []));
+    if ($sock === false) { error_log("saralmailer api connect: $errstr"); return null; }
+    stream_set_timeout($sock, 55);
+    $target = ($u['path'] ?? '/') . (isset($u['query']) ? '?' . $u['query'] : '');
+    if ($body !== null) $headers[] = 'Content-Length: ' . strlen($body);
+    $request = "$verb $target HTTP/1.0\r\nHost: {$u['host']}" . (isset($u['port']) ? ":$port" : '') . "\r\n"
+        . implode("\r\n", $headers) . "\r\nUser-Agent: saralmailer-accounts\r\nConnection: close\r\n\r\n" . (string)$body;
+    for ($sent = 0; $sent < strlen($request); $sent += $n) {
+        $n = fwrite($sock, substr($request, $sent, 65536));
+        if (!$n) { fclose($sock); return null; }
+    }
+    $raw = (string)stream_get_contents($sock);
+    fclose($sock);
+    $split = strpos($raw, "\r\n\r\n");
+    if ($split === false || !preg_match('#^HTTP/\S+\s+(\d{3})#', $raw, $m)) return null;
+    return [(int)$m[1], substr($raw, $split + 4)];
+}
+
 /** A new code for this address (the older one stops working), mailed to it. */
 function send_code(array $cfg, string $email, string $purpose, array $data): void {
     global $ip;
@@ -281,16 +308,9 @@ try {
 
     /** @return array{0:int,1:string} status and body of an API call */
     $api = function (string $verb, string $path, $payload = null, array $headers = []) use ($cfg, $key): array {
-        $ch = curl_init(rtrim($cfg['api_base'], '/') . $path);
-        curl_setopt_array($ch, [
-            CURLOPT_CUSTOMREQUEST => $verb, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 55, CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_HTTPHEADER => array_merge(["X-API-Key: $key", 'Accept: application/json'], $headers),
-        ] + ($payload === null ? [] : [CURLOPT_POSTFIELDS => $payload]));
-        $res = curl_exec($ch);
-        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
-        if ($res === false || $status === 0) fail(502, 'The validation service did not respond. Please try again.', 'upstream_unavailable');
-        return [$status, (string)$res];
+        $answer = http_call($verb, rtrim($cfg['api_base'], '/') . $path, array_merge(["X-API-Key: $key", 'Accept: application/json'], $headers), $payload);
+        if (!$answer) fail(502, 'The validation service did not respond. Please try again.', 'upstream_unavailable');
+        return $answer;
     };
     /** The API's JSON answer, handed on; its refusals keep their code, said for a website user. */
     $relay = function (array $answer) use ($uid): void {
@@ -337,7 +357,10 @@ try {
             if ($f['error'] !== UPLOAD_ERR_OK || $f['size'] > MAX_UPLOAD) fail(400, 'The file could not be read. Upload a CSV or text file up to 5 MB.', 'invalid_input');
             $name = mb_substr(basename((string)$f['name']), 0, 120) ?: 'upload.csv';
             if (!preg_match('/\.(csv|txt)$/i', $name)) fail(400, 'Upload a .csv or .txt file.', 'invalid_input');
-            $relay($api('POST', '/bulk', ['file' => new CURLFile($f['tmp_name'], 'text/csv', $name)]));
+            $boundary = 'sm' . bin2hex(random_bytes(16));
+            $part = "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" . preg_replace('/["\\\\\x00-\x1f]/', '_', $name) . "\"\r\nContent-Type: text/csv\r\n\r\n"
+                . file_get_contents($f['tmp_name']) . "\r\n--$boundary--\r\n";
+            $relay($api('POST', '/bulk', $part, ["Content-Type: multipart/form-data; boundary=$boundary"]));
         }
         $emails = array_values(array_filter(array_map('strval', (array)($body['emails'] ?? []))));
         if (!$emails) fail(400, 'Add at least one email address.', 'no_emails');
