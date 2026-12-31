@@ -1,10 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { LogIn, MailCheck, ShieldCheck, UserPlus } from 'lucide-react';
+import { KeyRound, ListChecks, LogIn, ShieldCheck, UserPlus, Zap } from 'lucide-react';
 import { Btn, ErrorNote, Field, Input } from '@/admin/ui';
 import { api, session, type User } from './api';
+import { Backdrop, Brand } from './ui';
 
 type Mode = 'login' | 'signup' | 'forgot';
+
+const POINTS = [
+  { icon: ListChecks, title: 'Single and bulk checks', text: 'One address in seconds, or a whole CSV with results to download.' },
+  { icon: Zap, title: '100 free checks a day', text: 'No card needed. Ask us when you need more.' },
+  { icon: KeyRound, title: 'Your own API key', text: 'Check addresses from your own software on the same limit.' },
+];
 
 const TITLES: Record<Mode, [string, string]> = {
   login: ['Sign in', 'Check single emails and whole lists.'],
@@ -54,24 +61,39 @@ export default function Auth({ mode, onDone }: { mode: Mode; onDone: (u: User) =
 
   const link = 'font-semibold text-brand-600 hover:underline dark:text-brand-400';
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-50 px-4 py-10 dark:bg-ink-950">
-      <div aria-hidden className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,black,transparent)]" />
-      <div aria-hidden className="absolute left-1/2 top-1/3 h-[420px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-brand-400/30 via-accent-400/30 to-cyan-300/30 blur-3xl" />
-      <motion.form
-        onSubmit={submit}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative w-full max-w-sm rounded-3xl border border-ink-200/80 bg-white/90 p-7 shadow-lift backdrop-blur-xl dark:border-ink-800 dark:bg-ink-900/90"
-      >
-        <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-brand text-white shadow-glow">
-            <MailCheck className="h-5 w-5" />
-          </span>
-          <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">
-            Saral<span className="text-gradient">Mailer</span>
-          </span>
-        </a>
-        <h1 className="mt-6 text-xl font-bold text-ink-900 dark:text-white">{title}</h1>
+    <div className="relative flex min-h-screen items-center overflow-hidden bg-ink-50 px-4 py-10 dark:bg-ink-950">
+      <Backdrop full />
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="hidden lg:block">
+          <Brand />
+          <h2 className="mt-8 text-4xl font-extrabold leading-[1.15] xl:text-[2.75rem] tracking-tight text-ink-900 dark:text-white">
+            Clean your email lists.
+            <span className="block text-gradient-flow">Protect your sender reputation.</span>
+          </h2>
+          <ul className="mt-10 space-y-4">
+            {POINTS.map((p) => (
+              <li key={p.title} className="glass-card flex max-w-md items-center gap-4 rounded-2xl px-4 py-3.5 shadow-soft">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 text-white shadow-glow">
+                  <p.icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-ink-900 dark:text-white">{p.title}</div>
+                  <div className="text-xs leading-relaxed text-ink-500 dark:text-ink-400">{p.text}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </motion.div>
+        <motion.form
+          onSubmit={submit}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="border-beam mx-auto w-full max-w-md rounded-3xl border border-ink-200/80 bg-white/90 p-7 shadow-lift backdrop-blur-xl dark:border-ink-800 dark:bg-ink-900/90 sm:p-9"
+        >
+          <div className="lg:hidden">
+            <Brand />
+          </div>
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white lg:mt-0">{title}</h1>
         <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{sub}</p>
 
         <div className="mt-5 space-y-3">
@@ -126,7 +148,8 @@ export default function Auth({ mode, onDone }: { mode: Mode; onDone: (u: User) =
         <p className="mt-5 flex items-center gap-1.5 text-[11px] text-ink-500 dark:text-ink-400">
           <ShieldCheck className="h-3.5 w-3.5 text-success-500" /> Your lists are never shown to other users.
         </p>
-      </motion.form>
+        </motion.form>
+      </div>
     </div>
   );
 }

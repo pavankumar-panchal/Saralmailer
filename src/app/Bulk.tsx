@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Download, FileUp, ListChecks, Square } from 'lucide-react';
-import { Badge, Btn, Card, Empty, ErrorNote, Loading, PageHead } from '@/admin/ui';
+import { ClipboardPaste, Download, FileSpreadsheet, FileUp, ListChecks, Loader2, Square } from 'lucide-react';
+import { Badge, Btn, Empty, ErrorNote, Loading } from '@/admin/ui';
 import { inputCls, label, num, when } from '@/admin/lib';
 import { api, downloadResults, uploadList, type Job, type User } from './api';
+import { Headline, Panel, PanelTitle } from './ui';
+import { bigButton } from './style';
 
 const TONE: Record<string, 'success' | 'brand' | 'warning' | 'danger'> = { completed: 'success', processing: 'brand', cancelled: 'warning', failed: 'danger' };
 
@@ -55,43 +57,62 @@ export default function Bulk({ user }: { user: User }) {
 
   return (
     <>
-      <PageHead title="Check a list" sub={`Upload a CSV or text file, or paste addresses: up to ${num(user.max_per_upload)} at a time.`} />
-      <Card>
-        <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => picker.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              setFile(e.dataTransfer.files[0] ?? null);
-            }}
-            className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 p-4 text-center text-sm text-ink-500 transition hover:border-brand-400 hover:bg-brand-50/40 dark:border-ink-700 dark:text-ink-400 dark:hover:bg-brand-950/30"
-          >
-            <FileUp className="h-7 w-7 text-brand-500" />
-            {file ? <b className="break-all text-ink-900 dark:text-white">{file.name}</b> : <span>Drop a .csv or .txt file here, or click to choose</span>}
+      <Headline title="Check a whole list." accent="Keep only what delivers." sub={`Upload a CSV or text file, or paste addresses: up to ${num(user.max_per_upload)} at a time.`} />
+      <form onSubmit={submit}>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel className="h-full p-6">
+            <PanelTitle icon={FileUp} sub=".csv or .txt, one address per row">Upload a file</PanelTitle>
+            <button
+              type="button"
+              onClick={() => picker.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                setFile(e.dataTransfer.files[0] ?? null);
+              }}
+              className="mt-4 flex h-44 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink-200 p-4 text-center text-sm text-ink-500 transition hover:border-brand-400 hover:bg-brand-50/50 dark:border-ink-700 dark:text-ink-400 dark:hover:bg-brand-950/30"
+            >
+              <FileSpreadsheet className="h-10 w-10 text-brand-500" />
+              {file ? (
+                <b className="break-all text-ink-900 dark:text-white">{file.name}</b>
+              ) : (
+                <span>
+                  Drop your file here, or <b className="text-brand-600 dark:text-brand-400">browse</b>
+                </span>
+              )}
+            </button>
+            {file && (
+              <button type="button" onClick={() => setFile(null)} className="mt-2 text-xs font-semibold text-ink-500 hover:text-danger-600 dark:text-ink-400">
+                Remove file
+              </button>
+            )}
+            <input ref={picker} type="file" accept=".csv,.txt" className="hidden" aria-label="List file" onChange={(e) => (setFile(e.target.files?.[0] ?? null), (e.target.value = ''))} />
+          </Panel>
+          <Panel className="h-full p-6">
+            <PanelTitle icon={ClipboardPaste} sub="One per line, or separated by commas">Or paste addresses</PanelTitle>
+            <textarea aria-label="Paste addresses" placeholder={'name@company.com\nsales@example.in'} value={text} onChange={(e) => setText(e.target.value)} disabled={!!file} className={`${inputCls} mt-4 h-44 resize-none rounded-2xl font-mono text-xs disabled:opacity-50`} />
+          </Panel>
+        </div>
+        {err && <div className="mt-4"><ErrorNote text={err} /></div>}
+        <div className="mt-5 flex flex-col items-center gap-2">
+          <button type="submit" disabled={busy || user.remaining < 1} className={bigButton}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
+            Check this list
           </button>
-          <input ref={picker} type="file" accept=".csv,.txt" className="hidden" aria-label="List file" onChange={(e) => (setFile(e.target.files?.[0] ?? null), (e.target.value = ''))} />
-          <textarea aria-label="Paste addresses" placeholder={'or paste addresses, one per line\nname@company.com'} value={text} onChange={(e) => setText(e.target.value)} disabled={!!file} className={`${inputCls} min-h-36 font-mono text-xs disabled:opacity-50`} />
-          <div className="lg:col-span-2">
-            {err && <div className="mb-3"><ErrorNote text={err} /></div>}
-            <Btn type="submit" variant="primary" icon={ListChecks} loading={busy} disabled={user.remaining < 1} className="px-6 py-2.5">
-              Check this list
-            </Btn>
-            <span className="ml-3 text-xs text-ink-500 dark:text-ink-400">{num(user.remaining)} checks left today. Repeated addresses are counted once.</span>
-          </div>
-        </form>
-      </Card>
+          <span className="text-xs text-ink-500 dark:text-ink-400">{num(user.remaining)} checks left today. Repeated addresses are counted once.</span>
+        </div>
+      </form>
 
-      <Card title="Your lists" className="mt-5" pad={false}>
+      <Panel className="mt-8 overflow-hidden">
+        <div className="border-b border-ink-200/70 px-6 py-4 text-base font-bold text-ink-900 dark:border-ink-800 dark:text-white">Your lists</div>
         {jobs === null ? (
           <Loading />
         ) : jobs.length === 0 ? (
-          <Empty text="No lists yet." />
+          <Empty text="No lists yet. Your results will be kept here to download." />
         ) : (
-          <ul className="divide-y divide-ink-100 dark:divide-ink-800">
+          <ul className="divide-y divide-ink-200/60 dark:divide-ink-800">
             {jobs.map((j) => (
-              <li key={j.id} className="space-y-2 px-5 py-4">
+              <li key={j.id} className="space-y-3 px-6 py-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="break-all text-sm font-semibold text-ink-900 dark:text-white">{j.name || 'List'}</div>
@@ -99,13 +120,15 @@ export default function Bulk({ user }: { user: User }) {
                   </div>
                   <Badge tone={TONE[j.status] ?? 'ink'}>{label(j.status)}</Badge>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800" role="progressbar" aria-valuenow={j.percent} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-500 transition-all" style={{ width: `${j.percent}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-ink-200/70 dark:bg-ink-800" role="progressbar" aria-valuenow={j.percent} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 via-accent-500 to-cyan-400 transition-all duration-700" style={{ width: `${j.percent}%` }} />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-ink-500 dark:text-ink-400">
-                    {num(j.processed)} of {num(j.total)} checked · <b className="text-success-600">{num(j.valid)} valid</b> · <b className="text-danger-600">{num(j.invalid)} not valid</b>
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-500 dark:text-ink-400">
+                    <span className="tabular-nums">{num(j.processed)} of {num(j.total)} checked</span>
+                    <Badge tone="success">{num(j.valid)} valid</Badge>
+                    <Badge tone="danger">{num(j.invalid)} not valid</Badge>
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {j.status === 'processing' ? (
                       <Btn size="sm" variant="danger" icon={Square} onClick={() => act(async () => (await api('cancel', { body: { id: j.id } }), await load()))}>
@@ -124,7 +147,7 @@ export default function Bulk({ user }: { user: User }) {
             ))}
           </ul>
         )}
-      </Card>
+      </Panel>
     </>
   );
 }
