@@ -35,6 +35,8 @@ const CODE_TRIES    = 5;
 const MAX_UPLOAD    = 5 * 1024 * 1024;
 require __DIR__ . '/mail-lib.php';
 require __DIR__ . '/pay-lib.php';
+require __DIR__ . '/guard.php';
+sm_gate();
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -108,10 +110,20 @@ function clean_email($v): string {
     if (strlen($e) > 150 || !filter_var($e, FILTER_VALIDATE_EMAIL)) fail(400, 'Enter a valid email address.', 'invalid_input');
     return $e;
 }
-function clean_password($v): string {
+function clean_password($v, string $email = ''): string {
     $p = (string)$v;
     if (strlen($p) < 8 || strlen($p) > 200) fail(400, 'Use a password of at least 8 characters.', 'weak_password');
+    if ($why = sm_weak_password($p, $email)) fail(400, $why, 'weak_password');
     return $p;
+}
+/** Tells the owner of the account that its password changed. A mail problem never undoes the change. */
+function notice_password(array $cfg, string $email): void {
+    try {
+        send_mail($cfg, $email, 'Your SaralMailer password was changed',
+            "The password of your SaralMailer account was just changed, and other devices were signed out.\n\nIf this was not you, use \"Forgot password?\" on the sign-in page now and contact support.\n");
+    } catch (Throwable $e) {
+        error_log('saralmailer notice mail: ' . $e->getMessage());
+    }
 }
 
 function send_mail(array $cfg, string $to, string $subject, string $text): void {
@@ -223,11 +235,19 @@ function start_session(int $userId): void {
 
 try {
     // ── without a session ─────────────────────────────────────────────
+    if ($r === 'challenge' && $method === 'GET') out(sm_challenge('account'));
+    if ($method === 'POST' && in_array($r, ['signup', 'login', 'forgot'], true)) {
+        // "website" is a field no person sees: whatever fills it in is a script
+        if (!empty($body['website'])) fail(403, 'The security check did not pass. Please try again.', 'bot_check');
+        sm_require_proof('account', $body['pow'] ?? '');
+    }
+
     if ($r === 'signup' && $method === 'POST') {
         $email = clean_email($body['email'] ?? '');
         $name = trim((string)($body['name'] ?? ''));
         if ($name === '' || mb_strlen($name) > 120) fail(400, 'Enter your name.', 'invalid_input');
-        $pw = clean_password($body['password'] ?? '');
+        $pw = clean_password($body['password'] ?? '', $email);
+        if (sm_disposable($email)) fail(400, 'Temporary email addresses cannot be used. Sign up with your work or personal email.', 'disposable_email');
         if (one('SELECT id FROM sm_users WHERE mailbox = ?', [mailbox_key($email)])) fail(409, 'There is already an account for this email. Sign in instead.', 'exists');
         // deleting and signing up again must not hand out a fresh day of free checks
         if (val("SELECT 1 FROM sm_user_attempts WHERE k = ? AND at > NOW() - INTERVAL '1 day'", ['deleted:' . mailbox_key($email)])) fail(429, 'This account was just deleted. You can create it again tomorrow.', 'recently_deleted');
@@ -238,6 +258,7 @@ try {
     if ($r === 'verify' && $method === 'POST') {
         $email = clean_email($body['email'] ?? '');
         $data = take_code($cfg, $email, 'signup', $body['code'] ?? '');
+        throttle("acct:$ip", 5, 86400, 'Too many new accounts from your network today. Please try again tomorrow.');
         $pdo->beginTransaction();
         try {
             $client = (int)val('INSERT INTO api_clients (name, contact_email, notes, rate_limit_per_min, daily_quota, max_emails_per_bulk, max_active_bulk, max_pending_single)
@@ -279,10 +300,11 @@ try {
 
     if ($r === 'reset' && $method === 'POST') {
         $email = clean_email($body['email'] ?? '');
-        $pw = clean_password($body['password'] ?? '');
+        $pw = clean_password($body['password'] ?? '', $email);
         take_code($cfg, $email, 'reset', $body['code'] ?? '');
         $id = (int)val('UPDATE sm_users SET password_hash = ? WHERE email = ? RETURNING id', [password_hash($pw, PASSWORD_DEFAULT), $email]);
         q('DELETE FROM sm_user_sessions WHERE user_id = ?', [$id]);
+        notice_password($cfg, $email);
         start_session($id);
     }
 
@@ -305,9 +327,18 @@ try {
     if ($r === 'password' && $method === 'POST') {
         throttle("pw:$uid", 8, 900, 'Too many attempts. Try again in 15 minutes.');
         if (!password_verify((string)($body['current'] ?? ''), $me['password_hash'])) fail(400, 'The current password is wrong.', 'bad_password');
-        q('UPDATE sm_users SET password_hash = ? WHERE id = ?', [password_hash(clean_password($body['next'] ?? ''), PASSWORD_DEFAULT), $uid]);
+        q('UPDATE sm_users SET password_hash = ? WHERE id = ?', [password_hash(clean_password($body['next'] ?? '', $me['email']), PASSWORD_DEFAULT), $uid]);
         q('DELETE FROM sm_user_sessions WHERE user_id = ? AND token_hash <> ?', [$uid, hash('sha256', $token)]);
+        notice_password($cfg, $me['email']);
         out(['ok' => true]);
+    }
+
+    // where else this account is signed in, and signing all of those out
+    if ($r === 'sessions' && $method === 'GET')
+        out(['others' => (int)val('SELECT COUNT(*) FROM sm_user_sessions WHERE user_id = ? AND token_hash <> ? AND expires_at > NOW()', [$uid, hash('sha256', $token)])]);
+    if ($r === 'signout_others' && $method === 'POST') {
+        q('DELETE FROM sm_user_sessions WHERE user_id = ? AND token_hash <> ?', [$uid, hash('sha256', $token)]);
+        out(['others' => 0]);
     }
 
     if ($r === 'profile' && $method === 'POST') {
@@ -342,7 +373,7 @@ try {
         // the website's own key stays: only the one the user made before is replaced
         q("UPDATE api_keys SET status = 'revoked', revoked_at = NOW() WHERE client_id = ? AND label = 'my api key' AND status = 'active'", [$me['client_id']]);
         q("INSERT INTO api_keys (client_id, key_prefix, key_hash, label) VALUES (?, ?, ?, 'my api key')", [$me['client_id'], substr($new, 0, 12), hash('sha256', $new)]);
-        out(['key' => $new, 'endpoint' => rtrim($cfg['api_base'], '/') . '/validate']);
+        out(['key' => $new, 'endpoint' => rtrim($cfg['public_api'] ?? $cfg['api_base'], '/') . '/validate']);
     }
 
     // ── history: every address this account has checked (kept readable if the account is paused) ──

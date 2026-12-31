@@ -67,8 +67,8 @@ ssh relyonmails2-server 'mkdir -p httpdocs/saralmailer-api && cat > httpdocs/sar
 ssh relyonmails2-server 'umask 077; cat > .saralmailer_public_key'   # paste the key, then Ctrl-D
 ```
 
-The endpoint defaults to `https://relyonmails2.com/saralmailer-api/validate.php` (see `site.ts`), so
-`npm run dev` on localhost uses the same proxy and the same 3-a-day limit as the live site.
+The site calls `/api/demo` on its own domain (see **Security** below); `npm run dev` passes that on to
+saralmailer.com, so localhost has the same 3-a-day limit as the live site.
 
 For **unlimited local testing**, put the key and the API address in `.env.local` (gitignored) and point
 the page at the dev server's own forwarder — both stay in Node, never in the browser bundle:
@@ -123,6 +123,24 @@ ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/admin-api.php' < server/
 
 `server/mail-lib.php` is uploaded next to the two API files. The mailbox that sends the codes is set in the admin console
 under **Code mail (SMTP)** (owner only; saving signs in to the mail server without sending).
+
+## Security
+
+- **Server not named in the browser.** The pages call `/api/account`, `/api/demo` (saralmailer.com) and `/api/admin`
+  (admin.saralmailer.com); customers' software calls `saralmailer.com/api/v1/`. The web server passes these on
+  (`server/nginx-api-proxy.conf`, `server/nginx-admin-proxy.conf`). The addresses a browser calls are always visible in its
+  developer tools; what stays out of sight is where they lead.
+- **No direct calls.** With `~/.saralmailer_edge.json` (`{"secret": "…"}`, 0600) on the API server, the three website APIs
+  answer only requests carrying that secret. Without the file they are open (local running).
+- **Bot check** on sign-up, sign-in, password reset, admin sign-in and the live demo: a signed, single-use proof-of-work
+  puzzle (`server/guard.php`, `src/lib/proof.ts`), plus a hidden trap field. It makes scripted abuse expensive; it does
+  not prove a visitor is a person.
+- **Accounts:** throwaway mail domains and common passwords are refused, at most 5 new accounts a day per network, a mail
+  is sent when a password changes, and a user can sign out every other device.
+- **Browser policy:** `server/nginx-security-headers.conf` (`npm test` checks its script hashes).
+
+Upload `server/guard.php` and `server/disposable-domains.txt` next to the API files. Set `"public_api":
+"https://saralmailer.com/api/v1"` in `~/.saralmailer_users.json` so new API keys show the public address.
 
 ## Deploy
 

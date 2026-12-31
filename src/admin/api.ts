@@ -1,4 +1,5 @@
 import { site } from '@/config/site';
+import { proofFrom } from '@/lib/proof';
 
 export type Role = 'owner' | 'admin' | 'viewer';
 export type Admin = { id: number; username: string; name: string | null; role: Role; two_step?: boolean };
@@ -40,7 +41,7 @@ export const session = {
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 function url(r: string, query: Query = {}) {
-  const u = new URL(site.adminApiUrl);
+  const u = new URL(site.adminApiUrl, window.location.href);
   u.searchParams.set('r', r);
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
   return u.toString();
@@ -52,10 +53,11 @@ export async function api<T>(r: string, opts: { method?: 'GET' | 'POST' | 'PUT' 
   const token = session.get();
   let res: Response;
   try {
+    const body = r === 'login' ? { ...(opts.body as object), pow: await proofFrom(url('challenge')) } : opts.body;
     res = await fetch(url(r, opts.query), {
       method,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: method === 'GET' ? undefined : JSON.stringify(opts.body ?? {}),
+      body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
     });
   } catch {
     throw new ApiError('Could not reach the server. Check your connection.', 0, 'network');

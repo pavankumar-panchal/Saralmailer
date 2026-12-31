@@ -1,4 +1,5 @@
 import { site } from '@/config/site';
+import { proofFrom } from '@/lib/proof';
 
 export type User = {
   name: string;
@@ -91,6 +92,9 @@ export const session = {
 
 type Query = Record<string, string | number | undefined>;
 
+/** Requests anyone can send without signing in: each needs a solved bot check. */
+const GUARDED = ['signup', 'login', 'forgot'];
+
 function url(r: string, query: Query = {}) {
   const u = new URL(site.userApiUrl, window.location.href);
   u.searchParams.set('r', r);
@@ -126,9 +130,16 @@ async function read<T>(r: string, res: Response): Promise<T> {
 /** A body makes it a POST (the server's firewall rejects empty ones, so one is always sent). */
 export async function api<T>(r: string, opts: { body?: unknown; query?: Query } = {}): Promise<T> {
   const post = opts.body !== undefined;
+  let body = opts.body;
+  if (GUARDED.includes(r)) {
+    const pow = await proofFrom(url('challenge')).catch((e: Error) => {
+      throw new ApiError(e.message, 0, 'bot_check');
+    });
+    body = { ...(body as object), pow };
+  }
   const res = await send(
     r,
-    { method: post ? 'POST' : 'GET', headers: { ...(post ? { 'Content-Type': 'application/json' } : {}), ...auth() }, body: post ? JSON.stringify(opts.body) : undefined },
+    { method: post ? 'POST' : 'GET', headers: { ...(post ? { 'Content-Type': 'application/json' } : {}), ...auth() }, body: post ? JSON.stringify(body) : undefined },
     opts.query,
   );
   return read<T>(r, res);

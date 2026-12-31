@@ -24,6 +24,7 @@ export default function Auth({ mode, onDone }: { mode: Mode; onDone: (u: User) =
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [website, setWebsite] = useState(''); // a trap for scripts: no person sees this field
   const [asked, setAsked] = useState(false); // a code was mailed: the next step takes it
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,9 +50,9 @@ export default function Auth({ mode, onDone }: { mode: Mode; onDone: (u: User) =
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      if (mode === 'login') return enter(await api('login', { body: { email, password } }));
+      if (mode === 'login') return enter(await api('login', { body: { email, password, website } }));
       if (!asked) {
-        await api(mode === 'signup' ? 'signup' : 'forgot', { body: mode === 'signup' ? { name, email, password } : { email } });
+        await api(mode === 'signup' ? 'signup' : 'forgot', { body: mode === 'signup' ? { name, email, password, website } : { email, website } });
         setAsked(true);
         return;
       }
@@ -96,6 +97,12 @@ export default function Auth({ mode, onDone }: { mode: Mode; onDone: (u: User) =
         <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white lg:mt-0">{title}</h1>
         <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{sub}</p>
 
+        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Website
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+          </label>
+        </div>
         <div className="mt-5 space-y-3">
           {asked ? (
             <>

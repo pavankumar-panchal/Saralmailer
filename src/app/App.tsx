@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, CreditCard, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, Trash2, UserCog, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CreditCard, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, MonitorSmartphone, Moon, Search, Sun, Trash2, UserCog, type LucideIcon } from 'lucide-react';
 import { Btn, ErrorNote, Field, Input, KeyReveal, Loading } from '@/admin/ui';
 import { label, num } from '@/admin/lib';
 import { useTheme } from '@/hooks/useTheme';
@@ -171,6 +171,32 @@ function DeleteCard() {
   );
 }
 
+function DevicesCard() {
+  const [others, setOthers] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    api<{ others: number }>('sessions').then((r) => setOthers(r.others)).catch((e: Error) => setErr(e.message));
+  }, []);
+  const signOut = async () => {
+    setErr(null);
+    try {
+      setOthers((await api<{ others: number }>('signout_others', { body: {} })).others);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <Panel className="h-full p-6 md:col-span-2">
+      <PanelTitle icon={MonitorSmartphone} sub="Where your account is signed in">Devices</PanelTitle>
+      <p role="status" className="my-4 text-sm leading-relaxed text-ink-500 dark:text-ink-400">
+        {others === null ? 'Checking…' : others === 0 ? 'Only this device is signed in.' : `Also signed in in ${others} other ${others === 1 ? 'place' : 'places'}. If that was not you, sign them out and change your password.`}
+      </p>
+      {err && <div className="mb-3"><ErrorNote text={err} /></div>}
+      <Btn onClick={signOut} icon={LogOut} disabled={!others}>Sign out everywhere else</Btn>
+    </Panel>
+  );
+}
+
 function Account({ user }: { user: User }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -206,6 +232,7 @@ function Account({ user }: { user: User }) {
           <Btn type="submit" variant="primary">Save password</Btn>
         </form>
       </Panel>
+      <DevicesCard />
       </div>
     </>
   );

@@ -19,6 +19,9 @@ const PUBLIC_CFG    = CFG_HOME . '/.saralmailer_public.json';
 const MAX_FAILS     = 8;      // failed logins per IP …
 const FAIL_WINDOW   = 900;    // … per 15 minutes
 
+require __DIR__ . '/guard.php';
+sm_gate();
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
@@ -47,6 +50,8 @@ if ($origin !== '') {
 }
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'OPTIONS') { http_response_code(204); exit; }
+
+if (($_GET['r'] ?? '') === 'challenge' && $method === 'GET') out(sm_challenge('admin'));
 
 // ── database ──────────────────────────────────────────────────────────
 try {
@@ -90,6 +95,7 @@ function audit(?array $admin, string $action, string $target = '', $detail = nul
 if ($r === 'login' && $method === 'POST') {
     $fails = (int)val("SELECT COUNT(*) FROM sm_login_attempts WHERE ip = ? AND ok = FALSE AND at > NOW() - make_interval(secs => ?)", [$ip, FAIL_WINDOW]);
     if ($fails >= MAX_FAILS) fail(429, 'Too many failed sign-ins. Try again in 15 minutes.', 'too_many_attempts');
+    sm_require_proof('admin', $body['pow'] ?? '');
     $u = trim((string)($body['username'] ?? ''));
     $p = (string)($body['password'] ?? '');
     $admin = $u !== '' ? one("SELECT * FROM sm_admins WHERE lower(username) = lower(?)", [$u]) : null;

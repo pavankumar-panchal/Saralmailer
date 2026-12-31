@@ -25,20 +25,22 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/guard.php';
+sm_gate();
+
 const ALLOWED_ORIGINS = [
     'https://pavankumar-panchal.github.io',
     'https://admin.saralmailer.com',
     'https://saralmailer.com',
     'https://www.saralmailer.com',
-    'http://localhost:5173',
-    'http://localhost:4173',
 ];
-const KEY_FILE      = __DIR__ . '/../../.saralmailer_public_key';   // outside the web root
-const SETTINGS_FILE = __DIR__ . '/../../.saralmailer_public.json';  // outside the web root
-const RATE_DIR      = __DIR__ . '/../../.saralmailer_rate';         // outside the web root
+const LOCAL_ORIGINS = ['http://localhost:5173', 'http://localhost:4173'];   // only on a machine without the website gate
+const KEY_FILE      = SM_HOME . '/.saralmailer_public_key';   // outside the web root
+const SETTINGS_FILE = SM_HOME . '/.saralmailer_public.json';  // outside the web root
+const RATE_DIR      = SM_HOME . '/.saralmailer_rate';         // outside the web root
 const TIMEOUT_SECS  = 20;
 const TZ            = 'Asia/Kolkata';
-const ADMIN_CFG     = __DIR__ . '/../../.saralmailer_admin.json';   // db settings for recording (optional)
+const ADMIN_CFG     = SM_HOME . '/.saralmailer_admin.json';   // db settings for recording (optional)
 
 $settings = is_readable(SETTINGS_FILE) ? (json_decode((string)file_get_contents(SETTINGS_FILE), true) ?: []) : [];
 $FREE_PER_DAY = max(0, (int)($settings['free_per_day'] ?? 3));
@@ -89,7 +91,7 @@ function fail(int $code, string $codeName, string $message, array $extra = []): 
     $REC['outcome'] = match ($codeName) {
         'free_limit_reached' => 'free_limit',
         'rate_limited' => 'burst_limit',
-        'origin_not_allowed', 'blocked' => 'blocked',
+        'origin_not_allowed', 'blocked', 'bot_check' => 'blocked',
         default => 'error',
     };
     http_response_code($code);
@@ -100,12 +102,13 @@ function fail(int $code, string $codeName, string $message, array $extra = []): 
 // ── CORS ──────────────────────────────────────────────────────────────
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin !== '') {
-    if (!in_array($origin, ALLOWED_ORIGINS, true)) {
+    $allowed = file_exists(SM_HOME . '/.saralmailer_edge.json') ? ALLOWED_ORIGINS : [...ALLOWED_ORIGINS, ...LOCAL_ORIGINS];
+    if (!in_array($origin, $allowed, true)) {
         fail(403, 'origin_not_allowed', 'This endpoint only serves the SaralMailer website.');
     }
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Methods: GET, OPTIONS');
-    header('Access-Control-Allow-Headers: Accept');
+    header('Access-Control-Allow-Headers: Accept, X-SM-Proof');
     header('Access-Control-Expose-Headers: X-Free-Limit, X-Free-Remaining, X-Free-Reset, Retry-After');
     header('Access-Control-Max-Age: 86400');
 }
@@ -124,6 +127,11 @@ if (in_array($_SERVER['REMOTE_ADDR'] ?? '', $settings['blocked_ips'] ?? [], true
     fail(403, 'blocked', 'Live checks are not available from your network.');
 }
 
+if (isset($_GET['challenge'])) {
+    echo json_encode(sm_challenge('demo'));
+    exit;
+}
+
 // ── input ─────────────────────────────────────────────────────────────
 $email = trim((string)($_GET['email'] ?? ''));
 if ($email === '' || strlen($email) > 254) {
@@ -133,6 +141,10 @@ if ($email === '' || strlen($email) > 254) {
 // so it does not use up one of the visitor's free checks.
 $countable = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
 $emailHash = substr(hash('sha256', strtolower($email)), 0, 16);
+
+if (!sm_proof_ok('demo', (string)($_SERVER['HTTP_X_SM_PROOF'] ?? ''))) {
+    fail(403, 'bot_check', 'The security check did not pass. Please try again.');
+}
 
 // ── free daily checks + burst limit per IP (file-backed, locked) ──────
 $tz       = new DateTimeZone(TZ);

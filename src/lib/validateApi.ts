@@ -1,3 +1,4 @@
+import { proofFrom } from '@/lib/proof';
 import { useSyncExternalStore } from 'react';
 import { site } from '@/config/site';
 
@@ -125,7 +126,9 @@ export async function validateEmail(raw: string): Promise<ValidateOutcome> {
 
   try {
     const url = `${site.verifyApiUrl}?email=${encodeURIComponent(email)}`;
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    // the unlimited local forwarder (vite.config.ts) talks to the API itself, which has no bot check
+    const proof = site.verifyApiUrl === '/api/validate' ? '' : await proofFrom(`${site.verifyApiUrl}?challenge=1`, ctrl.signal);
+    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json', 'X-SM-Proof': proof } });
     readQuotaHeaders(res);
     const body = await res.json().catch(() => null);
     const err = body?.error;

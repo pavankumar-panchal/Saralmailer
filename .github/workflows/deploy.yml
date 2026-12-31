@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: /Saralmailer/
-          VITE_VERIFY_API_URL: https://relyonmails2.com/saralmailer-api/validate.php
+          VITE_VERIFY_API_URL: https://saralmailer.com/api/demo
       # SPA-style fallback so deep links don't 404 on Pages
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

@@ -20,18 +20,22 @@ export default defineConfig(({ command, mode }) => {
     // GitHub Pages serves the site from /<repo>/; the deploy workflow sets VITE_BASE.
     base: process.env.VITE_BASE ?? "/",
     plugins: [react()],
-    server: devProxy
-      ? {
-          proxy: {
-            [DEV_VERIFY_PATH]: {
-              target: devUpstream?.origin,
-              changeOrigin: true,
-              rewrite: (path) => path.replace(DEV_VERIFY_PATH, devUpstream?.pathname ?? ""),
-              headers: { "X-API-Key": devKey as string },
-            },
-          },
-        }
-      : {},
+    server: {
+      proxy: {
+        // the live demo answers only through saralmailer.com, so local running goes through it too
+        "/api/demo": { target: "https://saralmailer.com", changeOrigin: true },
+        ...(devProxy
+          ? {
+              [DEV_VERIFY_PATH]: {
+                target: devUpstream?.origin,
+                changeOrigin: true,
+                rewrite: (path: string) => path.replace(DEV_VERIFY_PATH, devUpstream?.pathname ?? ""),
+                headers: { "X-API-Key": devKey as string },
+              },
+            }
+          : {}),
+      },
+    },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

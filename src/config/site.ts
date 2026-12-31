@@ -45,12 +45,14 @@ export type SiteConfig = {
   };
 };
 
+// The three API addresses are on the site's own domain: its web server passes them on (server/nginx-api-proxy.conf), so the
+// server doing the work is never named in the browser. Local running overrides them in .env.development.local.
 export const site: SiteConfig = {
   name: 'SaralMailer',
   url: 'https://saralmailer.com/',
-  verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
-  adminApiUrl: import.meta.env.VITE_ADMIN_API_URL || 'https://relyonmails2.com/saralmailer-api/admin-api.php',
-  userApiUrl: import.meta.env.VITE_USER_API_URL || 'https://relyonmails2.com/saralmailer-api/user-api.php',
+  verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || '/api/demo',
+  adminApiUrl: import.meta.env.VITE_ADMIN_API_URL || '/api/admin',
+  userApiUrl: import.meta.env.VITE_USER_API_URL || '/api/account',
   freeChecksPerDay: 3,
   freeAccountDaily: 100,
   contactEmail: 'support@relyonmails2.com',
