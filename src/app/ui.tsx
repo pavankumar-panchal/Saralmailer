@@ -15,9 +15,10 @@ export function Backdrop({ full = false }: { full?: boolean }) {
   );
 }
 
-export function Brand() {
+/** The logo: to the website for a visitor, to the dashboard for someone signed in (pass href). */
+export function Brand({ href = import.meta.env.BASE_URL }: { href?: string }) {
   return (
-    <a href={import.meta.env.BASE_URL} className="group inline-flex items-center gap-2.5">
+    <a href={href} className="group inline-flex items-center gap-2.5">
       <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 shadow-glow transition-transform group-hover:scale-105">
         <MailCheck className="h-5 w-5 text-white" strokeWidth={2.2} />
       </span>

@@ -4,8 +4,8 @@ import { Menu, X, ChevronDown } from 'lucide-react';
 import { Logo } from './Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
-import { site, signupHref } from '@/config/site';
-import { LogIn } from 'lucide-react';
+import { site, signedIn, signupHref } from '@/config/site';
+import { LayoutDashboard, LogIn } from 'lucide-react';
 
 export type NavItem = {
   label: string;
@@ -142,14 +142,22 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
 
         <div className="hidden lg:flex items-center gap-2">
           <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-          {site.loginUrl && (
-            <Button variant="ghost" size="sm" href={site.loginUrl}>
-              <LogIn className="h-4 w-4" /> Log in
+          {site.loginUrl && signedIn() ? (
+            <Button variant="primary" size="sm" href={`${site.loginUrl}#/check`}>
+              <LayoutDashboard className="h-4 w-4" /> My dashboard
             </Button>
+          ) : (
+            <>
+              {site.loginUrl && (
+                <Button variant="ghost" size="sm" href={site.loginUrl}>
+                  <LogIn className="h-4 w-4" /> Log in
+                </Button>
+              )}
+              <Button variant="primary" size="sm" href={signupHref('free')}>
+                Get API key
+              </Button>
+            </>
           )}
-          <Button variant="primary" size="sm" href={signupHref('free')}>
-            Get API key
-          </Button>
         </div>
 
         <button
@@ -199,14 +207,22 @@ export function Navbar({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: 
               ))}
               <div className="mt-3 flex items-center gap-2 border-t border-ink-200 dark:border-ink-800 pt-4">
                 <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-                {site.loginUrl && (
-                  <Button variant="secondary" size="sm" href={site.loginUrl} className="flex-1">
-                    Log in
+                {site.loginUrl && signedIn() ? (
+                  <Button variant="primary" size="sm" href={`${site.loginUrl}#/check`} className="flex-1">
+                    My dashboard
                   </Button>
+                ) : (
+                  <>
+                    {site.loginUrl && (
+                      <Button variant="secondary" size="sm" href={site.loginUrl} className="flex-1">
+                        Log in
+                      </Button>
+                    )}
+                    <Button variant="primary" size="sm" href={signupHref('free')} className="flex-1" onClick={() => setMobileOpen(false)}>
+                      Get API key
+                    </Button>
+                  </>
                 )}
-                <Button variant="primary" size="sm" href={signupHref('free')} className="flex-1" onClick={() => setMobileOpen(false)}>
-                  Get API key
-                </Button>
               </div>
             </div>
           </motion.div>

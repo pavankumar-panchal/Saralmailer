@@ -73,9 +73,23 @@ export const site: SiteConfig = {
 /** Hash that opens the "Get API access" dialog; `#get-access/<plan>` pre-selects a plan. */
 export const ACCESS_HASH = '#get-access';
 
-/** The free plan is signed up for directly; a paid plan is asked for with the request form. */
-export const signupHref = (plan?: string) =>
-  site.signupUrl && (!plan || plan === 'free') ? site.signupUrl : plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH;
+/** Whether this browser holds a sign-in to the account area (same site, so the website can see it). */
+export const signedIn = () => {
+  try {
+    return !!localStorage.getItem('sm-user-token');
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The free plan is signed up for directly; a paid plan is asked for with the request form. Someone already signed in
+ * goes into their account instead: to their API key, or to the plans.
+ */
+export const signupHref = (plan?: string) => {
+  if (site.loginUrl && signedIn()) return `${site.loginUrl}#/${!plan || plan === 'free' ? 'account' : 'plans'}`;
+  return site.signupUrl && (!plan || plan === 'free') ? site.signupUrl : plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH;
+};
 export const salesHref = () => site.salesUrl ?? signupHref('enterprise');
 export const mailtoHref = (subject: string, body = '') =>
   `mailto:${site.contactEmail}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;

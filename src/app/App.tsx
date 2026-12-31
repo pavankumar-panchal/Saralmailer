@@ -219,7 +219,7 @@ export default function App() {
       {/* left menu */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-200/60 bg-white/50 px-4 py-5 backdrop-blur-xl dark:border-ink-800/60 dark:bg-ink-950/40 lg:flex">
         <div className="px-1">
-          <Brand />
+          <Brand href="#/check" />
         </div>
         <nav aria-label="Account" className="mt-8 flex flex-col gap-1">
           {NAV.map(link)}
@@ -249,7 +249,7 @@ export default function App() {
         <div className={`sticky top-0 z-30 border-b transition-colors duration-300 ${scrolled ? 'border-ink-200/70 bg-white/75 shadow-soft backdrop-blur-xl dark:border-ink-800/70 dark:bg-ink-950/75' : 'border-transparent'}`}>
         <header className="flex items-center gap-2 px-4 py-3 sm:px-6">
           <div className="lg:hidden">
-            <Brand />
+            <Brand href="#/check" />
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             <Btn variant="ghost" size="sm" onClick={toggle} aria-label="Toggle theme" icon={dark ? Sun : Moon} />
