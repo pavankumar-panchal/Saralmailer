@@ -59,7 +59,7 @@ export default function Bulk({ user }: { user: User }) {
 
   return (
     <>
-      <Headline title="Check a whole list." accent="Keep only what delivers." sub={user.remaining < 1 ? 'You have used today’s checks. Come back tomorrow, or ask for a higher limit.' : `Upload a CSV or text file, or paste addresses. Up to ${num(Math.min(user.remaining, user.max_per_upload))} are checked now; a longer list is checked from the top.`} />
+      <Headline title="Check a whole list." accent="Keep only what delivers." sub={user.remaining < 1 ? 'You have used today’s checks. Come back tomorrow, or choose a higher plan.' : `Upload a CSV or text file, or paste addresses. Up to ${num(Math.min(user.remaining, user.max_per_upload))} are checked now; a longer list is checked from the top.`} />
       <form onSubmit={submit}>
         <div className="grid gap-5 lg:grid-cols-2">
           <Panel className="h-full p-6">
@@ -101,7 +101,7 @@ export default function Bulk({ user }: { user: User }) {
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               Checking the first <b>{num(cut.total)}</b> of {num(cut.in_list)} addresses. <b>{num(cut.skipped)}</b> were left out because of your limit; they were not counted.
-              Ask for a higher limit, or upload the rest another day.
+              <a href="#/plans" className="font-semibold underline">Choose a higher plan</a>, or upload the rest another day.
             </span>
           </div>
         )}

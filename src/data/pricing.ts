@@ -56,7 +56,7 @@ export const pricingPlans: PricingPlan[] = [
     yearly: 4990,
     currency: '₹',
     cta: 'Choose Starter',
-    limits: { checks: '10,000 / mo', rpm: '60 / min', keys: '3', bulk: '25,000' },
+    limits: { checks: '1,000 / day', rpm: '60 / min', keys: '1', bulk: '1,000' },
     features: [
       'Everything in Free',
       'Bulk lists — CSV, TXT or JSON',
@@ -75,7 +75,7 @@ export const pricingPlans: PricingPlan[] = [
     cta: 'Choose Professional',
     highlighted: true,
     badge: 'Most Popular',
-    limits: { checks: '50,000 / mo', rpm: '300 / min', keys: '10', bulk: '100,000' },
+    limits: { checks: '5,000 / day', rpm: '300 / min', keys: '1', bulk: '5,000' },
     features: [
       'Everything in Starter',
       'Up to 3 bulk jobs running at once',
@@ -103,4 +103,4 @@ export const pricingPlans: PricingPlan[] = [
 ];
 
 export const yearlyDiscountNote = 'Yearly billing: pay for 10 months, get 12.';
-export const pricingNote = 'Paid prices are indicative and confirmed when your account is activated. All prices exclude GST.';
+export const pricingNote = 'Prices exclude 18% GST, added at payment. A plan lasts 30 days (monthly) or 365 days (yearly).';

@@ -16,6 +16,7 @@
  *   GET  ?r=history&page=&kind=&filter=&q=&format=csv      every address this account has checked
  *   GET  ?r=jobs      POST ?r=bulk (multipart "file", or {emails:[…],name})
  *   GET  ?r=job&id=   GET ?r=results&id=&page=&filter=&format=csv        POST ?r=cancel {id}
+ *   GET  ?r=plans     POST ?r=order {plan,period}     POST ?r=payment {order_id,payment_id,signature}      (pay-lib.php)
  *
  * Config, outside the web root: ~/.saralmailer_admin.json (database) and ~/.saralmailer_users.json
  * (api_base, secret, mail, origins) — both written by user-setup.php.
@@ -27,12 +28,12 @@ declare(strict_types=1);
 define('CFG_HOME', getenv('SARALMAILER_HOME') ?: __DIR__ . '/../..');
 const DB_CFG   = CFG_HOME . '/.saralmailer_admin.json';
 const USER_CFG = CFG_HOME . '/.saralmailer_users.json';
-const FREE     = ['rate_limit_per_min' => 60, 'daily_quota' => 100, 'max_emails_per_bulk' => 100, 'max_active_bulk' => 1, 'max_pending_single' => 20];
 const SESSION_DAYS  = 7;
 const CODE_MINUTES  = 10;
 const CODE_TRIES    = 5;
 const MAX_UPLOAD    = 5 * 1024 * 1024;
 require __DIR__ . '/mail-lib.php';
+require __DIR__ . '/pay-lib.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -126,33 +127,6 @@ function send_mail(array $cfg, string $to, string $subject, string $text): void 
     $mail->send();
 }
 
-/**
- * One request to the validation API over a plain socket. The web PHP on the API server has neither curl nor
- * allow_url_fopen, so neither is used. Returns [status, body], or null when no answer came.
- */
-function http_call(string $verb, string $url, array $headers, ?string $body): ?array {
-    $u = parse_url($url);
-    $tls = ($u['scheme'] ?? '') === 'https';
-    $port = $u['port'] ?? ($tls ? 443 : 80);
-    $sock = @stream_socket_client(($tls ? 'tls' : 'tcp') . "://{$u['host']}:$port", $errno, $errstr, 5, STREAM_CLIENT_CONNECT,
-        stream_context_create($tls ? ['ssl' => ['peer_name' => $u['host'], 'SNI_enabled' => true]] : []));
-    if ($sock === false) { error_log("saralmailer api connect: $errstr"); return null; }
-    stream_set_timeout($sock, 55);
-    $target = ($u['path'] ?? '/') . (isset($u['query']) ? '?' . $u['query'] : '');
-    if ($body !== null) $headers[] = 'Content-Length: ' . strlen($body);
-    $request = "$verb $target HTTP/1.0\r\nHost: {$u['host']}" . (isset($u['port']) ? ":$port" : '') . "\r\n"
-        . implode("\r\n", $headers) . "\r\nUser-Agent: saralmailer-accounts\r\nConnection: close\r\n\r\n" . (string)$body;
-    for ($sent = 0; $sent < strlen($request); $sent += $n) {
-        $n = fwrite($sock, substr($request, $sent, 65536));
-        if (!$n) { fclose($sock); return null; }
-    }
-    $raw = (string)stream_get_contents($sock);
-    fclose($sock);
-    $split = strpos($raw, "\r\n\r\n");
-    if ($split === false || !preg_match('#^HTTP/\S+\s+(\d{3})#', $raw, $m)) return null;
-    return [(int)$m[1], substr($raw, $split + 4)];
-}
-
 /** The addresses in a CSV or one-per-line file, read as the validation API reads it: the "email" column, else the first with an @. */
 function csv_addresses(string $file): array {
     $fh = fopen($file, 'r');
@@ -222,6 +196,8 @@ function take_code(array $cfg, string $email, string $purpose, $code): array {
 
 /** What the page shows about the signed-in person: limits and today's use come from the API's own row. */
 function account(int $userId): array {
+    global $pdo;
+    pay_expire($pdo, (int)val('SELECT client_id FROM sm_users WHERE id = ?', [$userId]));
     $u = one("SELECT u.id, u.name, u.email, c.daily_quota, c.max_emails_per_bulk, c.status,
                      CASE WHEN c.used_day = CURRENT_DATE THEN c.used_today ELSE 0 END AS used_today, m.plan
                 FROM sm_users u JOIN api_clients c ON c.id = u.client_id LEFT JOIN sm_client_meta m ON m.client_id = c.id
@@ -371,6 +347,58 @@ try {
         out(['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $per, 'summary' => array_map('intval', $sum)]);
     }
 
+    // ── plans: what can be bought, buying it, and what was bought ──
+    $client = (int)$me['client_id'];
+    if ($r === 'plans' && $method === 'GET') {
+        $keys = pay_keys($pdo, $cfg);
+        if ($keys) pay_pending($pdo, $cfg, $keys, $client);
+        $user = account($uid);
+        $ready = pay_ready($pdo);
+        $plans = [];
+        foreach (PLANS as $id => $p) $plans[] = ['id' => $id, 'name' => $p['name'], 'monthly' => $p['monthly'], 'yearly' => $p['yearly'],
+            'daily' => $p['limits']['daily_quota'], 'per_list' => $p['limits']['max_emails_per_bulk'], 'lists_at_once' => $p['limits']['max_active_bulk']];
+        out(['plans' => $plans, 'gst' => GST_PERCENT, 'online' => (bool)$keys, 'user' => $user,
+            'current' => $ready ? one('SELECT plan, paid_until FROM sm_subscriptions WHERE client_id = ?', [$client]) : null,
+            'orders' => $ready ? q("SELECT id, plan, period, total_paise, rzp_payment_id AS payment_id, paid_at, paid_until FROM sm_orders
+                                     WHERE client_id = ? AND status = 'paid' ORDER BY id DESC LIMIT 20", [$client])->fetchAll() : []]);
+    }
+    if (($r === 'order' || $r === 'payment') && $method === 'POST') {
+        if ($me['client_status'] !== 'active') fail(403, 'Your account is paused. Please contact support.', 'suspended');
+        $keys = pay_keys($pdo, $cfg);
+        if (!$keys) fail(503, 'Online payment is not available yet. Please contact us.', 'payments_off');
+
+        if ($r === 'order') {
+            $plan = (string)($body['plan'] ?? '');
+            $period = (string)($body['period'] ?? '');
+            if (!isset(PLANS[$plan], PERIODS[$period])) fail(400, 'Choose a plan.', 'invalid_input');
+            pay_expire($pdo, $client);
+            $now = one('SELECT plan FROM sm_subscriptions WHERE client_id = ?', [$client]);
+            $rank = array_flip(array_keys(PLANS));
+            if ($now && ($rank[$now['plan']] ?? -1) > $rank[$plan]) fail(409, 'You are on a higher plan. You can change to this one when it ends.', 'higher_plan');
+            throttle("order:$uid", 15, 3600, 'Too many payment attempts. Try again in an hour.');
+            $base = PLANS[$plan][$period] * 100;
+            $gst = (int)round($base * GST_PERCENT / 100);
+            [$status, $rzp] = razorpay($cfg, $keys, 'POST', '/orders', ['amount' => $base + $gst, 'currency' => 'INR', 'payment_capture' => 1,
+                'receipt' => "sm-$client-" . time(), 'notes' => ['account' => $me['email'], 'plan' => "$plan $period"]]);
+            if ($status !== 200 || empty($rzp['id'])) {
+                error_log("saralmailer razorpay order: $status " . ($rzp['error']['description'] ?? ''));
+                fail(502, 'The payment service did not respond. Please try again.', 'gateway');
+            }
+            q('INSERT INTO sm_orders (client_id, plan, period, base_paise, gst_paise, total_paise, rzp_order_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$client, $plan, $period, $base, $gst, $base + $gst, $rzp['id']]);
+            out(['key_id' => $keys['key_id'], 'order_id' => $rzp['id'], 'amount' => $base + $gst, 'name' => $me['name'], 'email' => $me['email'],
+                'description' => PLANS[$plan]['name'] . ' plan, ' . $period]);
+        }
+
+        $order = one('SELECT * FROM sm_orders WHERE rzp_order_id = ? AND client_id = ?', [(string)($body['order_id'] ?? ''), $client]);
+        $payment = (string)($body['payment_id'] ?? '');
+        if (!$order || !preg_match('/^pay_[A-Za-z0-9]{1,40}$/', $payment)
+            || !hash_equals(hash_hmac('sha256', $order['rzp_order_id'] . '|' . $payment, $keys['secret']), (string)($body['signature'] ?? '')))
+            fail(400, 'The payment could not be confirmed. If money was taken, please contact us.', 'bad_signature');
+        $paid = pay_settle($pdo, $cfg, $keys, $order, $payment);
+        out(['paid' => $paid, 'user' => account($uid)]);
+    }
+
     // ── checks: passed on to the validation API with this user's key ──
     if ($me['client_status'] !== 'active') fail(403, 'Your account is paused. Please contact support.', 'suspended');
     $key = unseal($cfg, $me['api_key_sealed']);
@@ -390,7 +418,7 @@ try {
             $code = (string)($data['error']['code'] ?? 'error');
             if ($status === 401 || $code === 'invalid_api_key') fail(403, 'Checks are switched off for this account. Please contact support.', 'no_key');
             $words = [
-                'quota_exceeded' => 'You have reached your limit for today. It starts again tomorrow, or ask us for a higher limit.',
+                'quota_exceeded' => 'You have reached your limit for today. It starts again tomorrow, or choose a higher plan.',
                 'too_many_emails' => 'This file has more addresses than your limit for one upload.',
                 'too_many_active_jobs' => 'A list is already being checked. Wait for it to finish.',
                 'rate_limited' => 'Too many requests. Please wait a minute.',
@@ -436,7 +464,7 @@ try {
         // a list longer than what is left is not refused: its first addresses are checked and the rest reported
         $me = account($uid);
         $room = min($me['remaining'], $me['max_per_upload']);
-        if ($room < 1) fail(429, 'You have reached your limit for today. It starts again tomorrow, or ask us for a higher limit.', 'quota_exceeded');
+        if ($room < 1) fail(429, 'You have reached your limit for today. It starts again tomorrow, or choose a higher plan.', 'quota_exceeded');
         $take = array_slice($emails, 0, $room);
         $relay($api('POST', '/bulk', json_encode(['emails' => $take, 'name' => $name], JSON_INVALID_UTF8_SUBSTITUTE), ['Content-Type: application/json']),
             ['in_list' => count($emails), 'skipped' => count($emails) - count($take)]);

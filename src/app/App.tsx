@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CreditCard, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from 'lucide-react';
 import { Btn, ErrorNote, Field, Input, KeyReveal, Loading } from '@/admin/ui';
 import { label, num } from '@/admin/lib';
 import { useTheme } from '@/hooks/useTheme';
@@ -9,6 +9,7 @@ import Auth from './Auth';
 import Single from './Single';
 import Bulk from './Bulk';
 import History from './History';
+import Plans from './Plans';
 import { Backdrop, Brand, Headline, Panel, PanelTitle } from './ui';
 import { bigButton } from './style';
 
@@ -16,6 +17,7 @@ const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'check', label: 'Single check', icon: Search },
   { id: 'bulk', label: 'Bulk check', icon: ListChecks },
   { id: 'history', label: 'History', icon: HistoryIcon },
+  { id: 'plans', label: 'Plans', icon: CreditCard },
   { id: 'account', label: 'My account', icon: UserCog },
 ];
 
@@ -29,9 +31,6 @@ function useRoute() {
   }, []);
   return route;
 }
-
-const upgradeHref = (u: User) =>
-  `mailto:${site.contactEmail}?subject=${encodeURIComponent('Higher limit for my SaralMailer account')}&body=${encodeURIComponent(`Account: ${u.email}\nChecks needed per day: `)}`;
 
 function Meter({ user }: { user: User }) {
   const pct = user.daily_limit > 0 ? Math.min(100, (user.used_today / user.daily_limit) * 100) : 0;
@@ -69,7 +68,7 @@ function Meter({ user }: { user: User }) {
             </div>
           ))}
         </dl>
-        <a href={upgradeHref(user)} className={`${bigButton} w-full sm:w-auto`}>
+        <a href="#/plans" className={`${bigButton} w-full sm:w-auto`}>
           Get a higher limit <ArrowUpRight className="h-4 w-4" />
         </a>
       </div>
@@ -234,7 +233,7 @@ export default function App() {
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-200/70 dark:bg-ink-800">
               <div className={`h-full rounded-full bg-gradient-to-r transition-all ${used >= 90 ? 'from-danger-500 to-rose-400' : 'from-brand-500 to-accent-500'}`} style={{ width: `${100 - used}%` }} />
             </div>
-            <a href={upgradeHref(user)} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">
+            <a href="#/plans" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">
               Get a higher limit <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -269,7 +268,7 @@ export default function App() {
         </div>
         <main className="mx-auto w-full max-w-[1440px] px-4 pb-12 pt-4 sm:px-6 lg:px-10">
           {(page === 'check' || page === 'bulk') && <Meter user={user} />}
-          {page === 'bulk' ? <Bulk user={user} /> : page === 'history' ? <History /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
+          {page === 'bulk' ? <Bulk user={user} /> : page === 'history' ? <History /> : page === 'plans' ? <Plans user={user} /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
         </main>
       </div>
     </div>

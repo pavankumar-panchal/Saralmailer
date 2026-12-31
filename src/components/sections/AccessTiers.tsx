@@ -37,7 +37,7 @@ export function AccessTiers() {
     {
       step: '03',
       name: 'Paid plans',
-      headline: 'From 10,000 / month',
+      headline: 'From 1,000 / day',
       sub: 'Limits sized to your volume',
       art: (
         <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-accent-500 to-cyan-400 text-white">

@@ -311,6 +311,41 @@ try {
         }
     }
 
+    // ── online payment: the Razorpay keys, and what was bought (owner only) ──
+    if ($r === 'pay') {
+        need_owner();
+        require_once __DIR__ . '/mail-lib.php';
+        require_once __DIR__ . '/pay-lib.php';
+        $ucfg = json_decode((string)@file_get_contents(CFG_HOME . '/.saralmailer_users.json'), true) ?: [];
+        if (empty($ucfg['secret']) || !pay_ready($pdo)) fail(503, 'Payments are not set up yet (run user-setup.php).', 'not_configured');
+        $view = function () use ($pdo, $ucfg) {
+            $k = pay_keys($pdo, $ucfg);
+            return ['configured' => (bool)$k, 'key_id' => $k['key_id'] ?? '', 'updated_at' => $k['updated_at'] ?? null,
+                'orders' => all("SELECT o.id, c.name, c.contact_email AS email, o.plan, o.period, o.total_paise, o.gst_paise, o.status,
+                                        o.rzp_order_id AS order_id, o.rzp_payment_id AS payment_id, o.created_at, o.paid_until
+                                   FROM sm_orders o JOIN api_clients c ON c.id = o.client_id ORDER BY o.id DESC LIMIT 200")];
+        };
+        if ($method === 'GET') out($view());
+        if ($method === 'PUT') {
+            $id = trim((string)($body['key_id'] ?? ''));
+            $secret = trim((string)($body['key_secret'] ?? ''));
+            $saved = pay_keys($pdo, $ucfg);
+            if ($id === '' && $secret === '') {                      // both empty: online payment off
+                q('DELETE FROM sm_pay_settings');
+                audit($me, 'pay_settings', 'off');
+                out($view());
+            }
+            if ($secret === '' && $saved && $saved['key_id'] === $id) $secret = $saved['secret'];
+            if (!preg_match('/^rzp_(test|live)_[A-Za-z0-9]{6,40}$/', $id) || $secret === '') fail(400, 'Enter the Razorpay Key ID (rzp_…) and Key Secret.', 'invalid_input');
+            [$status] = razorpay($ucfg, ['key_id' => $id, 'secret' => $secret], 'GET', '/orders?count=1');   // reads only
+            if ($status !== 200) fail(400, $status === 401 ? 'Razorpay did not accept these keys.' : 'Razorpay could not be reached. Try again.', 'gateway');
+            q("INSERT INTO sm_pay_settings (id, key_id, secret_sealed) VALUES (1, ?, ?)
+               ON CONFLICT (id) DO UPDATE SET key_id = EXCLUDED.key_id, secret_sealed = EXCLUDED.secret_sealed, updated_at = NOW()", [$id, seal($ucfg, $secret)]);
+            audit($me, 'pay_settings', $id);
+            out($view());
+        }
+    }
+
     // ── API clients ───────────────────────────────────────────────────
     $LIMITS = [
         'rate_limit_per_min'  => [1, 100000],
@@ -402,6 +437,8 @@ try {
             $changes['plan'] = $body['plan'];
         }
         if (!$changes) fail(400, 'Nothing to change.', 'invalid_input');
+        // limits set by hand stay: a bought plan no longer ends them
+        if (array_intersect_key($changes, $LIMITS + ['plan' => 1]) && val("SELECT to_regclass('sm_subscriptions')")) q('DELETE FROM sm_subscriptions WHERE client_id = ?', [$id]);
         audit($me, isset($changes['status']) && count($changes) === 1 ? 'client_' . $changes['status'] : 'client_update', "client #$id {$c['name']}", $changes);
         out(['ok' => true]);
     }

@@ -50,6 +50,11 @@ export type HistoryRow = {
 };
 export type History = { rows: HistoryRow[]; total: number; per_page: number; summary: { total: number; valid: number; invalid: number; single: number; bulk: number } };
 
+export type Plan = { id: string; name: string; monthly: number; yearly: number; daily: number; per_list: number; lists_at_once: number };
+export type Order = { id: number; plan: string; period: string; total_paise: number; payment_id: string | null; paid_at: string; paid_until: string };
+export type Plans = { plans: Plan[]; gst: number; online: boolean; current: { plan: string; paid_until: string } | null; orders: Order[] };
+export type Checkout = { key_id: string; order_id: string; amount: number; name: string; email: string; description: string };
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) {
     super(message);

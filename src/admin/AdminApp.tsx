@@ -9,6 +9,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  IndianRupee,
   Moon,
   ScrollText,
   Settings as SettingsIcon,
@@ -29,6 +30,7 @@ const Clients = lazy(() => import('./pages/Clients'));
 const ClientDetail = lazy(() => import('./pages/ClientDetail'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CodeMail = lazy(() => import('./pages/CodeMail'));
+const Payments = lazy(() => import('./pages/Payments'));
 const Admins = lazy(() => import('./pages/Admins'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Account = lazy(() => import('./pages/Account'));
@@ -53,6 +55,7 @@ const NAV: { id: string; label: string; icon: LucideIcon; owner?: boolean }[] = 
   { id: 'clients', label: 'API clients & keys', icon: KeyRound },
   { id: 'settings', label: 'Website limits', icon: Gauge },
   { id: 'mail', label: 'Code mail (SMTP)', icon: Mail, owner: true },
+  { id: 'pay', label: 'Payments', icon: IndianRupee, owner: true },
   { id: 'admins', label: 'Admins', icon: ShieldCheck, owner: true },
   { id: 'audit', label: 'Audit log', icon: ScrollText },
   { id: 'account', label: 'My account', icon: UserCog },
@@ -177,6 +180,9 @@ export default function AdminApp() {
       break;
     case 'mail':
       body = admin.role === 'owner' ? <CodeMail /> : <Overview />;
+      break;
+    case 'pay':
+      body = admin.role === 'owner' ? <Payments /> : <Overview />;
       break;
     case 'admins':
       body = admin.role === 'owner' ? <Admins me={admin} /> : <Overview />;

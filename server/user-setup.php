@@ -62,7 +62,10 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS sm_mail_settings (
   from_name       VARCHAR(120) NOT NULL,
   updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 )");
-echo "tables:  ready (sm_users, sm_user_sessions, sm_user_codes, sm_user_attempts, sm_mail_settings)\n";
+require __DIR__ . '/mail-lib.php';
+require __DIR__ . '/pay-lib.php';
+foreach (PAY_TABLES as $sql) $pdo->exec($sql);
+echo "tables:  ready (sm_users, sm_user_sessions, sm_user_codes, sm_user_attempts, sm_mail_settings, sm_pay_settings, sm_orders, sm_subscriptions)\n";
 
 $file = "$home/.saralmailer_users.json";
 if (is_file($file)) {
