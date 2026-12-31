@@ -64,67 +64,76 @@ type Scenario = {
   ms?: number;
 };
 
+// Illustration only: invented people at domains that were unregistered when added, so no real mailbox is shown.
 const SCENARIOS: Scenario[] = [
   {
-    email: 'priya.sharma@example.com',
+    email: 'arjun.mehta@brandvistara.in',
     verdict: 'valid',
     steps: [
       { r: 'pass', detail: 'RFC 5322 ok' },
       { r: 'pass', detail: 'resolves' },
-      { r: 'pass', detail: '2 hosts found' },
+      { r: 'pass', detail: 'mail host found' },
       { r: 'pass', detail: '250 mailbox ok' },
       { r: 'pass', detail: 'not disposable' },
       { r: 'pass', detail: 'personal' },
     ],
   },
   {
-    email: 'arun.patel@exmaple.com',
+    email: 'rahul.verma@leadingedgeworks.co.in',
     verdict: 'invalid',
-    suggestion: 'arun.patel@example.com',
     steps: [
       { r: 'pass', detail: 'RFC 5322 ok' },
-      { r: 'fail', detail: 'NXDOMAIN' },
+      { r: 'pass', detail: 'resolves' },
+      { r: 'pass', detail: 'mail host found' },
+      { r: 'fail', detail: 'mailbox not found' },
     ],
   },
   {
-    email: 'temp.user@mailinator-demo.com',
+    email: 'priya.nair@kaveriagrotech.in',
+    verdict: 'valid',
+    steps: [
+      { r: 'pass', detail: 'RFC 5322 ok' },
+      { r: 'pass', detail: 'resolves' },
+      { r: 'pass', detail: 'mail host found' },
+      { r: 'pass', detail: '250 mailbox ok' },
+      { r: 'pass', detail: 'not disposable' },
+      { r: 'pass', detail: 'personal' },
+    ],
+  },
+  {
+    email: 'test8421@mailinator.com',
     verdict: 'risky',
     steps: [
       { r: 'pass', detail: 'RFC 5322 ok' },
       { r: 'pass', detail: 'resolves' },
-      { r: 'pass', detail: '1 host found' },
-      { r: 'pass', detail: '250 mailbox ok' },
+      { r: 'pass', detail: 'mail host found' },
+      { r: 'pass', detail: 'accepts mail' },
       { r: 'warn', detail: 'throwaway inbox' },
       { r: 'pass', detail: 'personal' },
     ],
   },
   {
-    email: 'not-a-real@@mail',
-    verdict: 'invalid',
-    steps: [{ r: 'fail', detail: 'double “@”' }],
+    email: 'suresh.rao@nandiindustrialbelting.com',
+    verdict: 'valid',
+    steps: [
+      { r: 'pass', detail: 'RFC 5322 ok' },
+      { r: 'pass', detail: 'resolves' },
+      { r: 'pass', detail: 'mail host found' },
+      { r: 'pass', detail: '250 mailbox ok' },
+      { r: 'pass', detail: 'not disposable' },
+      { r: 'pass', detail: 'personal' },
+    ],
   },
   {
-    email: 'info@company-demo.com',
+    email: 'accounts@shivanicoaters.in',
     verdict: 'risky',
     steps: [
       { r: 'pass', detail: 'RFC 5322 ok' },
       { r: 'pass', detail: 'resolves' },
-      { r: 'pass', detail: '3 hosts found' },
+      { r: 'pass', detail: 'mail host found' },
       { r: 'pass', detail: '250 mailbox ok' },
       { r: 'pass', detail: 'not disposable' },
       { r: 'warn', detail: 'shared inbox' },
-    ],
-  },
-  {
-    email: 'someone@catchall-demo.org',
-    verdict: 'unknown',
-    steps: [
-      { r: 'pass', detail: 'RFC 5322 ok' },
-      { r: 'pass', detail: 'resolves' },
-      { r: 'pass', detail: '2 hosts found' },
-      { r: 'warn', detail: 'accept-all server' },
-      { r: 'pass', detail: 'not disposable' },
-      { r: 'pass', detail: 'personal' },
     ],
   },
 ];
@@ -686,7 +695,7 @@ export function VerificationPipeline() {
                   {finished ? 'Checked' : 'Checking'}
                   {LIVE_VALIDATION && !s.live && (
                     <span className="rounded-full border border-ink-200 dark:border-ink-700 px-2 py-0.5 text-[10px] normal-case tracking-normal text-ink-500 dark:text-ink-400">
-                      sample replay · simulated
+                      sample replay · illustration
                     </span>
                   )}
                   {s.live && finished && !s.error && !s.limit && (

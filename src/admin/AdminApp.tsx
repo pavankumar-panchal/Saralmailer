@@ -23,6 +23,7 @@ import { api, ApiError, LOGOUT_EVENT, session, type Admin } from './api';
 import { Badge, Btn, ErrorNote, Field, Input, Loading } from './ui';
 
 const Overview = lazy(() => import('./pages/Overview'));
+const WebUsers = lazy(() => import('./pages/Users'));
 const Checks = lazy(() => import('./pages/Checks'));
 const Clients = lazy(() => import('./pages/Clients'));
 const ClientDetail = lazy(() => import('./pages/ClientDetail'));
@@ -46,10 +47,11 @@ function useRoute() {
 
 const NAV: { id: string; label: string; icon: LucideIcon; owner?: boolean }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'users', label: 'Users', icon: Users },
   { id: 'checks', label: 'Website checks', icon: ClipboardList },
   { id: 'clients', label: 'API clients & keys', icon: KeyRound },
   { id: 'settings', label: 'Website limits', icon: Gauge },
-  { id: 'admins', label: 'Admins', icon: Users, owner: true },
+  { id: 'admins', label: 'Admins', icon: ShieldCheck, owner: true },
   { id: 'audit', label: 'Audit log', icon: ScrollText },
   { id: 'account', label: 'My account', icon: UserCog },
 ];
@@ -156,6 +158,9 @@ export default function AdminApp() {
 
   let body;
   switch (page) {
+    case 'users':
+      body = <WebUsers canWrite={canWrite} />;
+      break;
     case 'checks':
       body = <Checks canWrite={canWrite} />;
       break;
@@ -166,7 +171,7 @@ export default function AdminApp() {
       body = <ClientDetail id={Number(arg)} canWrite={canWrite} />;
       break;
     case 'settings':
-      body = <Settings canWrite={canWrite} />;
+      body = <Settings canWrite={canWrite} isOwner={admin.role === 'owner'} />;
       break;
     case 'admins':
       body = admin.role === 'owner' ? <Admins me={admin} /> : <Overview />;

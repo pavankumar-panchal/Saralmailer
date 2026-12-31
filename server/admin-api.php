@@ -13,8 +13,9 @@
 
 declare(strict_types=1);
 
-const CFG_FILE      = __DIR__ . '/../../.saralmailer_admin.json';
-const PUBLIC_CFG    = __DIR__ . '/../../.saralmailer_public.json';
+define('CFG_HOME', getenv('SARALMAILER_HOME') ?: __DIR__ . '/../..');   // set only for local running
+const CFG_FILE      = CFG_HOME . '/.saralmailer_admin.json';
+const PUBLIC_CFG    = CFG_HOME . '/.saralmailer_public.json';
 const MAX_FAILS     = 8;      // failed logins per IP …
 const FAIL_WINDOW   = 900;    // … per 15 minutes
 
@@ -254,6 +255,62 @@ try {
         }
     }
 
+    // ── the mailbox that sends sign-up and password codes (owner only) ──
+    if ($r === 'mail' || $r === 'mailtest') {
+        need_owner();
+        require_once __DIR__ . '/mail-lib.php';
+        $ucfg = json_decode((string)@file_get_contents(CFG_HOME . '/.saralmailer_users.json'), true) ?: [];
+        if (empty($ucfg['secret'])) fail(503, 'User accounts are not set up yet (run user-setup.php).', 'not_configured');
+        $saved = mail_saved($pdo, $ucfg);
+        $view = fn(?array $m) => [
+            'configured' => (bool)$m, 'host' => $m['host'] ?? '', 'port' => (int)($m['port'] ?? 465), 'username' => $m['username'] ?? '',
+            'from_email' => $m['from_email'] ?? '', 'from_name' => $m['from_name'] ?? 'SaralMailer', 'updated_at' => $m['updated_at'] ?? null,
+        ];
+        if ($r === 'mail' && $method === 'GET') out($view($saved));
+        if ($r === 'mail' && $method === 'PUT') {
+            $host = strtolower(trim((string)($body['host'] ?? '')));
+            $port = int_in($body['port'] ?? null, 1, 65535, 465);
+            $user = trim((string)($body['username'] ?? ''));
+            $from = trim((string)($body['from_email'] ?? '')) ?: $user;
+            $name = mb_substr(trim((string)($body['from_name'] ?? '')) ?: 'SaralMailer', 0, 120);
+            $pass = (string)($body['password'] ?? '');
+            // an empty password keeps the saved one, but only for the same server and sign-in
+            if ($pass === '' && $saved && $saved['host'] === $host && $saved['username'] === $user) $pass = $saved['password'];
+            if (!preg_match('/^[a-z0-9.-]{3,190}$/', $host) || $user === '' || $pass === '') fail(400, 'Enter the SMTP server, username and password.', 'invalid_input');
+            if (!filter_var($from, FILTER_VALIDATE_EMAIL)) fail(400, 'Enter a valid From address.', 'invalid_input');
+            try {                                                   // signs in to the server; sends nothing
+                $mail = mail_client($ucfg, ['host' => $host, 'port' => $port, 'username' => $user, 'password' => $pass, 'from' => $from, 'from_name' => $name]);
+                if (!$mail->smtpConnect()) throw new RuntimeException('connection refused');
+                $mail->smtpClose();
+            } catch (Throwable $e) {
+                fail(400, 'The mail server did not accept this: ' . mb_substr($e->getMessage(), 0, 200), 'smtp_failed');
+            }
+            q(MAIL_TABLE);
+            q("INSERT INTO sm_mail_settings (id, host, port, username, password_sealed, from_email, from_name)
+               VALUES (1, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET host = EXCLUDED.host, port = EXCLUDED.port, username = EXCLUDED.username,
+                 password_sealed = EXCLUDED.password_sealed, from_email = EXCLUDED.from_email, from_name = EXCLUDED.from_name, updated_at = NOW()",
+                [$host, $port, $user, seal($ucfg, $pass), $from, $name]);
+            audit($me, 'mail_settings', $from, ['host' => $host, 'port' => $port, 'username' => $user]);
+            out($view(mail_saved($pdo, $ucfg)));
+        }
+        if ($r === 'mailtest' && $method === 'POST') {
+            $to = trim((string)($body['to'] ?? ''));
+            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) fail(400, 'Enter the address to send the test to.', 'invalid_input');
+            if (!$saved) fail(400, 'Save the mail settings first.', 'not_configured');
+            try {
+                $mail = mail_client($ucfg, $saved);
+                $mail->addAddress($to);
+                $mail->Subject = 'SaralMailer test mail';
+                $mail->Body = "This is a test of the mailbox that sends SaralMailer's sign-up codes.\n";
+                $mail->send();
+            } catch (Throwable $e) {
+                fail(502, 'The mail could not be sent: ' . mb_substr($e->getMessage(), 0, 200), 'smtp_failed');
+            }
+            audit($me, 'mail_test', $to);
+            out(['ok' => true]);
+        }
+    }
+
     // ── API clients ───────────────────────────────────────────────────
     $LIMITS = [
         'rate_limit_per_min'  => [1, 100000],
@@ -380,6 +437,16 @@ try {
         q("UPDATE api_keys SET status = 'revoked', revoked_at = COALESCE(revoked_at, NOW()) WHERE id = ?", [$kid]);
         audit($me, 'key_revoke', "client #{$k['cid']} {$k['name']}", ['key' => $k['key_prefix'] . '…']);
         out(['ok' => true]);
+    }
+
+    // ── website accounts (saralmailer.com/app). Limits and status are the client's: changed with PUT ?r=client ──
+    if ($r === 'users' && $method === 'GET') {
+        if (!val("SELECT to_regclass('sm_users')")) out(['users' => []]);      // user-setup.php not run yet
+        out(['users' => all(
+            "SELECT u.id, u.name, u.email, u.created_at, u.last_login_at, c.id AS client_id, c.status, c.daily_quota, c.max_emails_per_bulk,
+                    CASE WHEN c.used_day = CURRENT_DATE THEN c.used_today ELSE 0 END AS used_today, m.plan
+               FROM sm_users u JOIN api_clients c ON c.id = u.client_id LEFT JOIN sm_client_meta m ON m.client_id = c.id
+              ORDER BY u.id DESC LIMIT 2000")]);
     }
 
     // ── admins (owner only) ───────────────────────────────────────────

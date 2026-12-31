@@ -24,6 +24,8 @@ export type SiteConfig = {
   contactEmail: string;
   /** Admin panel API (admin/index.html). */
   adminApiUrl: string;
+  /** User accounts API (app/index.html). */
+  userApiUrl: string;
   /** Web-app sign-up page, e.g. "https://app.saralmailer.com/signup". */
   signupUrl: string | null;
   /** Web-app login page, e.g. "https://app.saralmailer.com/login". */
@@ -48,12 +50,13 @@ export const site: SiteConfig = {
   url: 'https://pavankumar-panchal.github.io/Saralmailer/',
   verifyApiUrl: import.meta.env.VITE_VERIFY_API_URL || 'https://relyonmails2.com/saralmailer-api/validate.php',
   adminApiUrl: import.meta.env.VITE_ADMIN_API_URL || 'https://relyonmails2.com/saralmailer-api/admin-api.php',
+  userApiUrl: import.meta.env.VITE_USER_API_URL || 'https://relyonmails2.com/saralmailer-api/user-api.php',
   freeChecksPerDay: 3,
   freeAccountDaily: 100,
   contactEmail: 'support@relyonmails2.com',
-  // no self-service sign-up yet: CTAs open the on-page access request (see ACCESS_HASH)
-  signupUrl: null,
-  loginUrl: 'https://relyonmails2.com/email_validation/login',
+  // users sign up and sign in at /app/ (the admin console is a separate address, never linked from here)
+  signupUrl: `${import.meta.env.BASE_URL}app/#/signup`,
+  loginUrl: import.meta.env.VITE_LOGIN_URL || `${import.meta.env.BASE_URL}app/`,
   salesUrl: null,
   docsUrl: null,
   blogUrl: null,
@@ -70,7 +73,9 @@ export const site: SiteConfig = {
 /** Hash that opens the "Get API access" dialog; `#get-access/<plan>` pre-selects a plan. */
 export const ACCESS_HASH = '#get-access';
 
-export const signupHref = (plan?: string) => site.signupUrl ?? (plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH);
+/** The free plan is signed up for directly; a paid plan is asked for with the request form. */
+export const signupHref = (plan?: string) =>
+  site.signupUrl && (!plan || plan === 'free') ? site.signupUrl : plan ? `${ACCESS_HASH}/${plan}` : ACCESS_HASH;
 export const salesHref = () => site.salesUrl ?? signupHref('enterprise');
 export const mailtoHref = (subject: string, body = '') =>
   `mailto:${site.contactEmail}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;

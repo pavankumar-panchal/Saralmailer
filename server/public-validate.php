@@ -27,6 +27,9 @@ declare(strict_types=1);
 
 const ALLOWED_ORIGINS = [
     'https://pavankumar-panchal.github.io',
+    'https://admin.saralmailer.com',
+    'https://saralmailer.com',
+    'https://www.saralmailer.com',
     'http://localhost:5173',
     'http://localhost:4173',
 ];

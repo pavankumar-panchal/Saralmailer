@@ -104,6 +104,26 @@ ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/admin-api.php' < server/
 Sessions are bearer tokens (sessionStorage, 12 h); failed sign-ins are throttled per IP; every non-GET
 request carries a JSON body because the server's firewall rejects empty ones.
 
+## User accounts (`/app/`)
+
+The website's **Log in** opens `/app/`: sign up with an emailed 6-digit code, then single and bulk checks, results as CSV,
+and a personal API key. Free accounts get **100 checks a day**. A user is an ordinary API client, so the limit is enforced by
+the validation API; an admin raises it in the console under **Users → Change limit**. The admin console is never linked from
+the public site.
+
+Server side: `server/user-api.php` (next to `admin-api.php`, which also has to be updated for the Users page). One-time setup,
+after `admin-setup.php`:
+
+```bash
+ssh relyonmails2-server 'cat > saralmailer-user-setup.php && /opt/plesk/php/8.3/bin/php saralmailer-user-setup.php' < server/user-setup.php
+ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/mail-lib.php' < server/mail-lib.php
+ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/user-api.php' < server/user-api.php
+ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/admin-api.php' < server/admin-api.php
+```
+
+`server/mail-lib.php` is uploaded next to the two API files. The mailbox that sends the codes is set in the admin console
+under **Settings → Sign-up code mail** (owner only; saving signs in to the mail server without sending).
+
 ## Deploy
 
 Every push to `main` runs `.github/workflows/deploy.yml`: install → lint → type-check →
