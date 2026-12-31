@@ -152,6 +152,44 @@ function http_call(string $verb, string $url, array $headers, ?string $body): ?a
     return [(int)$m[1], substr($raw, $split + 4)];
 }
 
+/** The addresses in a CSV or one-per-line file, read as the validation API reads it: the "email" column, else the first with an @. */
+function csv_addresses(string $file): array {
+    $fh = fopen($file, 'r');
+    if (!$fh) return [];
+    $out = [];
+    $col = null;
+    $first = true;
+    while (($row = fgetcsv($fh, 4096, ',', '"', '\\')) !== false) {
+        if ($row === [null]) continue;
+        $at = null;
+        foreach ($row as $i => $c) if (strpos((string)$c, '@') !== false) { $at = $i; break; }
+        if ($first) {
+            $first = false;
+            if ($at === null) {                                     // a header row
+                foreach ($row as $i => $c) {
+                    $h = strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string)$c)));
+                    if (in_array($h, ['email', 'e-mail', 'email address', 'emailaddress', 'mail', 'email_id', 'emailid'], true)) { $col = $i; break; }
+                }
+                $col = $col ?? 0;
+                continue;
+            }
+        }
+        $col = $col ?? $at ?? 0;
+        if (isset($row[$col])) $out[] = (string)$row[$col];
+    }
+    fclose($fh);
+    return $out;
+}
+/** Trimmed, without blanks and repeats (the same address is checked, and counted, once). Order is kept. */
+function unique_addresses(array $found): array {
+    $out = [];
+    foreach ($found as $e) {
+        $e = trim(preg_replace('/^\xEF\xBB\xBF/', '', (string)$e), " \t\n\r\0\x0B\"'<>,;");
+        if ($e !== '') $out[strtolower($e)] ??= $e;
+    }
+    return array_values($out);
+}
+
 /** A new code for this address (the older one stops working), mailed to it. */
 function send_code(array $cfg, string $email, string $purpose, array $data): void {
     global $ip;
@@ -313,7 +351,7 @@ try {
         return $answer;
     };
     /** The API's JSON answer, handed on; its refusals keep their code, said for a website user. */
-    $relay = function (array $answer) use ($uid): void {
+    $relay = function (array $answer, array $extra = []) use ($uid): void {
         [$status, $res] = $answer;
         $data = json_decode($res, true);
         if (!is_array($data)) fail(502, 'The validation service returned an unexpected answer. Please try again.', 'upstream_bad_response');
@@ -333,7 +371,7 @@ try {
         if (isset($data['jobs'])) $data['jobs'] = array_map(function ($j) { unset($j['results_url']); return $j; }, $data['jobs']);
         if (isset($data['job'])) unset($data['job']['results_url']);
         $data['user'] = account($uid);                              // the meter moves with every answer
-        out($data, $status);
+        out($data + $extra, $status);
     };
     $jobId = function ($v): string {
         if (!preg_match('/^bulk_[a-f0-9]+$/', (string)$v)) fail(400, 'No such list.', 'invalid_input');
@@ -357,14 +395,20 @@ try {
             if ($f['error'] !== UPLOAD_ERR_OK || $f['size'] > MAX_UPLOAD) fail(400, 'The file could not be read. Upload a CSV or text file up to 5 MB.', 'invalid_input');
             $name = mb_substr(basename((string)$f['name']), 0, 120) ?: 'upload.csv';
             if (!preg_match('/\.(csv|txt)$/i', $name)) fail(400, 'Upload a .csv or .txt file.', 'invalid_input');
-            $boundary = 'sm' . bin2hex(random_bytes(16));
-            $part = "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" . preg_replace('/["\\\\\x00-\x1f]/', '_', $name) . "\"\r\nContent-Type: text/csv\r\n\r\n"
-                . file_get_contents($f['tmp_name']) . "\r\n--$boundary--\r\n";
-            $relay($api('POST', '/bulk', $part, ["Content-Type: multipart/form-data; boundary=$boundary"]));
+            $found = csv_addresses($f['tmp_name']);
+        } else {
+            $name = mb_substr((string)($body['name'] ?? 'Pasted list'), 0, 120);
+            $found = array_map('strval', (array)($body['emails'] ?? []));
         }
-        $emails = array_values(array_filter(array_map('strval', (array)($body['emails'] ?? []))));
-        if (!$emails) fail(400, 'Add at least one email address.', 'no_emails');
-        $relay($api('POST', '/bulk', json_encode(['emails' => $emails, 'name' => mb_substr((string)($body['name'] ?? 'Pasted list'), 0, 120)]), ['Content-Type: application/json']));
+        $emails = unique_addresses($found);
+        if (!$emails) fail(400, 'No email addresses were found.', 'no_emails');
+        // a list longer than what is left is not refused: its first addresses are checked and the rest reported
+        $me = account($uid);
+        $room = min($me['remaining'], $me['max_per_upload']);
+        if ($room < 1) fail(429, 'You have reached your limit for today. It starts again tomorrow, or ask us for a higher limit.', 'quota_exceeded');
+        $take = array_slice($emails, 0, $room);
+        $relay($api('POST', '/bulk', json_encode(['emails' => $take, 'name' => $name], JSON_INVALID_UTF8_SUBSTITUTE), ['Content-Type: application/json']),
+            ['in_list' => count($emails), 'skipped' => count($emails) - count($take)]);
     }
     if ($r === 'job' && $method === 'GET') $relay($api('GET', '/bulk/' . $jobId($_GET['id'] ?? '')));
     if ($r === 'cancel' && $method === 'POST') $relay($api('DELETE', '/bulk/' . $jobId($body['id'] ?? '')));

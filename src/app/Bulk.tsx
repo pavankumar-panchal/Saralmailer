@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ClipboardPaste, Download, FileSpreadsheet, FileUp, ListChecks, Loader2, Square } from 'lucide-react';
+import { ClipboardPaste, Download, FileSpreadsheet, FileUp, Info, ListChecks, Loader2, Square } from 'lucide-react';
 import { Badge, Btn, Empty, ErrorNote, Loading } from '@/admin/ui';
 import { inputCls, label, num, when } from '@/admin/lib';
-import { api, downloadResults, uploadList, type Job, type User } from './api';
+import { api, downloadResults, uploadList, type Job, type Submitted, type User } from './api';
 import { Headline, Panel, PanelTitle } from './ui';
 import { bigButton } from './style';
 
@@ -14,6 +14,7 @@ export default function Bulk({ user }: { user: User }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cut, setCut] = useState<Submitted | null>(null); // the last list, when only part of it fitted
   const picker = useRef<HTMLInputElement>(null);
   const running = !!jobs?.some((j) => j.status === 'processing');
 
@@ -47,8 +48,9 @@ export default function Bulk({ user }: { user: User }) {
     const emails = text.split(/[\s,;]+/).filter(Boolean);
     if (!file && !emails.length) return setErr('Choose a file or paste some addresses.');
     act(async () => {
-      if (file) await uploadList(file);
-      else await api('bulk', { body: { emails, name: 'Pasted list' } });
+      setCut(null);
+      const sent = file ? await uploadList(file) : await api<Submitted>('bulk', { body: { emails, name: 'Pasted list' } });
+      if (sent.skipped > 0) setCut(sent);
       setFile(null);
       setText('');
       await load();
@@ -57,7 +59,7 @@ export default function Bulk({ user }: { user: User }) {
 
   return (
     <>
-      <Headline title="Check a whole list." accent="Keep only what delivers." sub={`Upload a CSV or text file, or paste addresses: up to ${num(user.max_per_upload)} at a time.`} />
+      <Headline title="Check a whole list." accent="Keep only what delivers." sub={`Upload a CSV or text file, or paste addresses. Up to ${num(Math.min(user.remaining, user.max_per_upload))} are checked now; a longer list is checked from the top.`} />
       <form onSubmit={submit}>
         <div className="grid gap-5 lg:grid-cols-2">
           <Panel className="h-full p-6">
@@ -94,6 +96,15 @@ export default function Bulk({ user }: { user: User }) {
           </Panel>
         </div>
         {err && <div className="mt-4"><ErrorNote text={err} /></div>}
+        {cut && (
+          <div role="status" className="mt-4 flex items-start gap-2 rounded-2xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:border-warning-800 dark:bg-warning-900/30 dark:text-warning-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Checking the first <b>{num(cut.total)}</b> of {num(cut.in_list)} addresses. <b>{num(cut.skipped)}</b> were left out because of your limit; they were not counted.
+              Ask for a higher limit, or upload the rest another day.
+            </span>
+          </div>
+        )}
         <div className="mt-5 flex flex-col items-center gap-2">
           <button type="submit" disabled={busy || user.remaining < 1} className={bigButton}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}

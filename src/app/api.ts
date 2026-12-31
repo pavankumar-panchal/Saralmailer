@@ -34,6 +34,9 @@ export type Job = {
   created_at: string | null;
 };
 
+/** A list that was just accepted: how many addresses it held, and how many did not fit under the limit. */
+export type Submitted = Job & { in_list: number; skipped: number };
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) {
     super(message);
@@ -113,10 +116,10 @@ export async function api<T>(r: string, opts: { body?: unknown; query?: Query } 
   return read<T>(r, res);
 }
 
-export async function uploadList(file: File): Promise<Job> {
+export async function uploadList(file: File): Promise<Submitted> {
   const form = new FormData();
   form.append('file', file);
-  return read<Job>('bulk', await send('bulk', { method: 'POST', headers: auth(), body: form }));
+  return read<Submitted>('bulk', await send('bulk', { method: 'POST', headers: auth(), body: form }));
 }
 
 export async function downloadResults(id: string, filter: string, name: string) {
