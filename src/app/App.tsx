@@ -146,7 +146,20 @@ function Account({ user }: { user: User }) {
   );
 }
 
+/** True once the page has moved: the top bar then frosts over what passes under it. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return scrolled;
+}
+
 export default function App() {
+  const scrolled = useScrolled();
   const { dark, toggle } = useTheme();
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
@@ -233,8 +246,9 @@ export default function App() {
       </aside>
 
       <div className="relative lg:pl-64">
-        {/* top controls sit straight on the background */}
-        <header className="flex items-center gap-2 px-4 py-4 sm:px-6">
+        {/* top controls stay in reach: clear on the background at the top, frosted once the page scrolls */}
+        <div className={`sticky top-0 z-30 border-b transition-colors duration-300 ${scrolled ? 'border-ink-200/70 bg-white/75 shadow-soft backdrop-blur-xl dark:border-ink-800/70 dark:bg-ink-950/75' : 'border-transparent'}`}>
+        <header className="flex items-center gap-2 px-4 py-3 sm:px-6">
           <div className="lg:hidden">
             <Brand />
           </div>
@@ -252,6 +266,7 @@ export default function App() {
         <nav aria-label="Account" className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-1 lg:hidden">
           {NAV.map(link)}
         </nav>
+        </div>
         <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4">
           {(page === 'check' || page === 'bulk') && <Meter user={user} />}
           {page === 'bulk' ? <Bulk user={user} /> : page === 'history' ? <History /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
