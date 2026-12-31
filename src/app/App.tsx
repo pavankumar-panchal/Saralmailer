@@ -267,7 +267,7 @@ export default function App() {
           {NAV.map(link)}
         </nav>
         </div>
-        <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4">
+        <main className="mx-auto w-full max-w-[1440px] px-4 pb-12 pt-4 sm:px-6 lg:px-10">
           {(page === 'check' || page === 'bulk') && <Meter user={user} />}
           {page === 'bulk' ? <Bulk user={user} /> : page === 'history' ? <History /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
         </main>

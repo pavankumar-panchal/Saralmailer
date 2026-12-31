@@ -59,7 +59,7 @@ export default function Bulk({ user }: { user: User }) {
 
   return (
     <>
-      <Headline title="Check a whole list." accent="Keep only what delivers." sub={`Upload a CSV or text file, or paste addresses. Up to ${num(Math.min(user.remaining, user.max_per_upload))} are checked now; a longer list is checked from the top.`} />
+      <Headline title="Check a whole list." accent="Keep only what delivers." sub={user.remaining < 1 ? 'You have used today’s checks. Come back tomorrow, or ask for a higher limit.' : `Upload a CSV or text file, or paste addresses. Up to ${num(Math.min(user.remaining, user.max_per_upload))} are checked now; a longer list is checked from the top.`} />
       <form onSubmit={submit}>
         <div className="grid gap-5 lg:grid-cols-2">
           <Panel className="h-full p-6">
