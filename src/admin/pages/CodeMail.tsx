@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Save, Send } from 'lucide-react';
 import { api } from '../api';
-import { Btn, Card, ErrorNote, Field, Input, Loading } from '../ui';
+import { Btn, Card, ErrorNote, Field, Input, Loading, PageHead } from '../ui';
 import { useLoad } from '../lib';
 
 type Mail = { configured: boolean; host: string; port: number; username: string; from_email: string; from_name: string };
@@ -33,7 +33,9 @@ export default function CodeMail() {
   const set = (patch: Partial<Mail>) => setForm({ ...form, ...patch });
 
   return (
-    <Card title="Sign-up code mail" className="mt-5">
+    <>
+      <PageHead title="Code mail (SMTP)" sub="The mailbox that sends sign-up and password codes to users." />
+      <Card title="SMTP account" className="max-w-3xl">
       <p className="mb-4 text-xs text-ink-500 dark:text-ink-400">
         New users and password resets get a 6-digit code from this mailbox. Saving signs in to the server to check the details; it sends nothing.
       </p>
@@ -101,5 +103,6 @@ export default function CodeMail() {
         </div>
       )}
     </Card>
+    </>
   );
 }

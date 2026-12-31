@@ -3,10 +3,9 @@ import { Ban, CheckCircle2, Plus, Save, X } from 'lucide-react';
 import { api, type Settings as S } from '../api';
 import { Btn, Card, ErrorNote, Field, Input, Loading, PageHead, Toggle } from '../ui';
 import { useLoad } from '../lib';
-import CodeMail from './CodeMail';
 
 /** Website (landing page) free-check limits, pause switch and IP block list. */
-export default function Settings({ canWrite, isOwner }: { canWrite: boolean; isOwner: boolean }) {
+export default function Settings({ canWrite }: { canWrite: boolean }) {
   const { data, error, setData } = useLoad(() => api<S>('settings'), []);
   const [form, setForm] = useState<S | null>(null);
   const [ip, setIp] = useState('');
@@ -33,7 +32,7 @@ export default function Settings({ canWrite, isOwner }: { canWrite: boolean; isO
 
   return (
     <>
-      <PageHead title="Settings" sub="The live demo on the public website, and the mailbox that sends sign-up codes. Changes apply instantly." />
+      <PageHead title="Website limits" sub="Controls for the live demo on the public website. Changes apply instantly." />
       {msg && (
         <div className={`mb-4 rounded-xl px-3.5 py-2.5 text-sm ${msg.ok ? 'bg-success-50 text-success-700 dark:bg-success-900/30 dark:text-success-300' : 'bg-danger-50 text-danger-700 dark:bg-danger-900/30 dark:text-danger-300'}`} role="status">
           {msg.text}
@@ -107,7 +106,6 @@ export default function Settings({ canWrite, isOwner }: { canWrite: boolean; isO
           )}
         </Card>
       </div>
-      {isOwner && <CodeMail />}
     </>
   );
 }

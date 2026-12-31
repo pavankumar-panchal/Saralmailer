@@ -122,7 +122,7 @@ ssh relyonmails2-server 'cat > httpdocs/saralmailer-api/admin-api.php' < server/
 ```
 
 `server/mail-lib.php` is uploaded next to the two API files. The mailbox that sends the codes is set in the admin console
-under **Settings → Sign-up code mail** (owner only; saving signs in to the mail server without sending).
+under **Code mail (SMTP)** (owner only; saving signs in to the mail server without sending).
 
 ## Deploy
 

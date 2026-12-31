@@ -28,6 +28,7 @@ const Checks = lazy(() => import('./pages/Checks'));
 const Clients = lazy(() => import('./pages/Clients'));
 const ClientDetail = lazy(() => import('./pages/ClientDetail'));
 const Settings = lazy(() => import('./pages/Settings'));
+const CodeMail = lazy(() => import('./pages/CodeMail'));
 const Admins = lazy(() => import('./pages/Admins'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Account = lazy(() => import('./pages/Account'));
@@ -51,6 +52,7 @@ const NAV: { id: string; label: string; icon: LucideIcon; owner?: boolean }[] = 
   { id: 'checks', label: 'Website checks', icon: ClipboardList },
   { id: 'clients', label: 'API clients & keys', icon: KeyRound },
   { id: 'settings', label: 'Website limits', icon: Gauge },
+  { id: 'mail', label: 'Code mail (SMTP)', icon: Mail, owner: true },
   { id: 'admins', label: 'Admins', icon: ShieldCheck, owner: true },
   { id: 'audit', label: 'Audit log', icon: ScrollText },
   { id: 'account', label: 'My account', icon: UserCog },
@@ -171,7 +173,10 @@ export default function AdminApp() {
       body = <ClientDetail id={Number(arg)} canWrite={canWrite} />;
       break;
     case 'settings':
-      body = <Settings canWrite={canWrite} isOwner={admin.role === 'owner'} />;
+      body = <Settings canWrite={canWrite} />;
+      break;
+    case 'mail':
+      body = admin.role === 'owner' ? <CodeMail /> : <Overview />;
       break;
     case 'admins':
       body = admin.role === 'owner' ? <Admins me={admin} /> : <Overview />;
