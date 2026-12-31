@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, History as HistoryIcon, KeyRound, ListChecks, Lock, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from 'lucide-react';
 import { Btn, ErrorNote, Field, Input, KeyReveal, Loading } from '@/admin/ui';
 import { label, num } from '@/admin/lib';
 import { useTheme } from '@/hooks/useTheme';
@@ -9,12 +8,14 @@ import { api, LOGOUT_EVENT, session, USER_EVENT, type User } from './api';
 import Auth from './Auth';
 import Single from './Single';
 import Bulk from './Bulk';
+import History from './History';
 import { Backdrop, Brand, Headline, Panel, PanelTitle } from './ui';
 import { bigButton } from './style';
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'check', label: 'Single check', icon: Search },
   { id: 'bulk', label: 'Bulk check', icon: ListChecks },
+  { id: 'history', label: 'History', icon: HistoryIcon },
   { id: 'account', label: 'My account', icon: UserCog },
 ];
 
@@ -186,50 +187,76 @@ export default function App() {
   const page = NAV.some((x) => x.id === route) ? route : 'check';
 
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const used = user.daily_limit > 0 ? Math.min(100, (user.used_today / user.daily_limit) * 100) : 0;
+  const link = (x: (typeof NAV)[number]) => (
+    <a
+      key={x.id}
+      href={`#/${x.id}`}
+      aria-current={page === x.id ? 'page' : undefined}
+      className={`relative flex flex-1 shrink-0 items-center justify-center gap-3 rounded-xl px-2 py-2.5 sm:px-3.5 lg:flex-none lg:justify-start text-sm font-semibold transition-colors ${page === x.id ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-brand-600 dark:text-ink-400 dark:hover:text-brand-300'}`}
+    >
+      {page === x.id && <span className="absolute inset-0 rounded-xl bg-white/80 shadow-soft ring-1 ring-brand-200 dark:bg-brand-950/60 dark:ring-brand-900" />}
+      <x.icon className="relative hidden h-4 w-4 sm:block" />
+      <span className="relative whitespace-nowrap">{x.label}</span>
+    </a>
+  );
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-ink-50 dark:bg-ink-950">
+    <div className="relative min-h-screen bg-ink-50 dark:bg-ink-950">
       <Backdrop />
-      <header className="sticky top-0 z-30 px-3 pt-3">
-        <div className="glass-card mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-4 py-2.5 shadow-soft">
+
+      {/* left menu */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-200/60 bg-white/50 px-4 py-5 backdrop-blur-xl dark:border-ink-800/60 dark:bg-ink-950/40 lg:flex">
+        <div className="px-1">
           <Brand />
-          <nav aria-label="Account" className="order-3 flex w-full gap-1 sm:order-none sm:w-auto">
-            {NAV.map((x) => (
-              <a
-                key={x.id}
-                href={`#/${x.id}`}
-                aria-current={page === x.id ? 'page' : undefined}
-                className={`relative flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold transition-colors sm:flex-none sm:px-3.5 ${page === x.id ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-brand-600 dark:text-ink-400 dark:hover:text-brand-300'}`}
-              >
-                {page === x.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-xl bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-950/70 dark:ring-brand-900" />}
-                <x.icon className="relative hidden h-4 w-4 sm:block" />
-                <span className="relative whitespace-nowrap">{x.label}</span>
-              </a>
-            ))}
-          </nav>
+        </div>
+        <nav aria-label="Account" className="mt-8 flex flex-col gap-1">
+          {NAV.map(link)}
+        </nav>
+        <div className="mt-auto space-y-4">
+          <div className="rounded-2xl border border-ink-200/70 bg-white/70 p-4 dark:border-ink-800 dark:bg-ink-900/60">
+            <div className="flex items-baseline justify-between text-xs text-ink-500 dark:text-ink-400">
+              <span>Checks left today</span>
+              <b className="text-sm tabular-nums text-ink-900 dark:text-white">{num(user.remaining)}</b>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-200/70 dark:bg-ink-800">
+              <div className={`h-full rounded-full bg-gradient-to-r transition-all ${used >= 90 ? 'from-danger-500 to-rose-400' : 'from-brand-500 to-accent-500'}`} style={{ width: `${100 - used}%` }} />
+            </div>
+            <a href={upgradeHref(user)} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">
+              Get a higher limit <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+          <div className="flex justify-between px-1 text-xs text-ink-500 dark:text-ink-400">
+            <a className="hover:text-brand-600" href={import.meta.env.BASE_URL}>Website</a>
+            <a className="hover:text-brand-600" href={`mailto:${site.contactEmail}`}>Support</a>
+          </div>
+        </div>
+      </aside>
+
+      <div className="relative lg:pl-64">
+        {/* top controls sit straight on the background */}
+        <header className="flex items-center gap-2 px-4 py-4 sm:px-6">
+          <div className="lg:hidden">
+            <Brand />
+          </div>
           <div className="ml-auto flex items-center gap-1.5">
             <Btn variant="ghost" size="sm" onClick={toggle} aria-label="Toggle theme" icon={dark ? Sun : Moon} />
-            <a href="#/account" title={user.email} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-accent-600 text-xs font-bold text-white shadow-glow">
-              {initials}
+            <a href="#/account" title={user.email} className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 sm:pr-3">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-accent-600 text-xs font-bold text-white shadow-glow">{initials}</span>
+              <span className="hidden max-w-[160px] truncate text-sm font-semibold text-ink-800 dark:text-ink-100 sm:block">{user.name}</span>
             </a>
             <Btn variant="ghost" size="sm" onClick={logout} icon={LogOut} aria-label="Sign out">
               <span className="hidden md:inline">Sign out</span>
             </Btn>
           </div>
-        </div>
-      </header>
-      <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <Meter user={user} />
-        {page === 'bulk' ? <Bulk user={user} /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
-      </main>
-      <footer className="relative border-t border-ink-200/70 dark:border-ink-800/70">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-ink-500 dark:text-ink-400">
-          <span>© {new Date().getFullYear()} SaralMailer</span>
-          <span className="flex gap-5">
-            <a className="hover:text-brand-600" href={import.meta.env.BASE_URL}>Back to website</a>
-            <a className="hover:text-brand-600" href={`mailto:${site.contactEmail}`}>Support</a>
-          </span>
-        </div>
-      </footer>
+        </header>
+        <nav aria-label="Account" className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-1 lg:hidden">
+          {NAV.map(link)}
+        </nav>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4">
+          {(page === 'check' || page === 'bulk') && <Meter user={user} />}
+          {page === 'bulk' ? <Bulk user={user} /> : page === 'history' ? <History /> : page === 'account' ? <Account user={user} /> : <Single limit={user.remaining < 1} />}
+        </main>
+      </div>
     </div>
   );
 }

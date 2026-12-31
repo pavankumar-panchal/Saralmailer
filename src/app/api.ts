@@ -37,6 +37,19 @@ export type Job = {
 /** A list that was just accepted: how many addresses it held, and how many did not fit under the limit. */
 export type Submitted = Job & { in_list: number; skipped: number };
 
+export type HistoryRow = {
+  id: number;
+  email: string;
+  kind: 'single' | 'bulk';
+  list: string | null;
+  job: string;
+  status: string | null;
+  sub_status: string | null;
+  confidence: number | null;
+  at: string;
+};
+export type History = { rows: HistoryRow[]; total: number; per_page: number; summary: { total: number; valid: number; invalid: number; single: number; bulk: number } };
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) {
     super(message);
@@ -128,6 +141,16 @@ export async function downloadResults(id: string, filter: string, name: string) 
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await res.blob());
   a.download = `${name.replace(/\.(csv|txt)$/i, '') || 'results'}-${filter || 'all'}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+export async function downloadHistory(query: { kind: string; filter: string; q: string }) {
+  const res = await send('history', { headers: auth() }, { ...query, format: 'csv' });
+  if (!res.ok) throw new ApiError('The download failed. Please try again.', res.status, 'export');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await res.blob());
+  a.download = 'saralmailer-history.csv';
   a.click();
   URL.revokeObjectURL(a.href);
 }

@@ -13,6 +13,7 @@
  *   GET  ?r=me        POST ?r=logout        POST ?r=password {current,next}
  *   POST ?r=apikey    a new personal API key, shown once (the one made before stops working)
  *   POST ?r=validate {email}                GET ?r=check&id=val_…
+ *   GET  ?r=history&page=&kind=&filter=&q=&format=csv      every address this account has checked
  *   GET  ?r=jobs      POST ?r=bulk (multipart "file", or {emails:[…],name})
  *   GET  ?r=job&id=   GET ?r=results&id=&page=&filter=&format=csv        POST ?r=cancel {id}
  *
@@ -338,6 +339,36 @@ try {
         q("UPDATE api_keys SET status = 'revoked', revoked_at = NOW() WHERE client_id = ? AND label = 'my api key' AND status = 'active'", [$me['client_id']]);
         q("INSERT INTO api_keys (client_id, key_prefix, key_hash, label) VALUES (?, ?, ?, 'my api key')", [$me['client_id'], substr($new, 0, 12), hash('sha256', $new)]);
         out(['key' => $new, 'endpoint' => rtrim($cfg['api_base'], '/') . '/validate']);
+    }
+
+    // ── history: every address this account has checked (kept readable if the account is paused) ──
+    if ($r === 'history' && $method === 'GET') {
+        $where = ['e.client_id = ?'];
+        $args = [(int)$me['client_id']];
+        if (in_array($kind = $_GET['kind'] ?? '', ['single', 'bulk'], true)) { $where[] = 'j.kind = ?'; $args[] = $kind; }
+        if (in_array($filter = $_GET['filter'] ?? '', ['valid', 'invalid'], true)) { $where[] = 'e.result = ?'; $args[] = $filter; }
+        if (($s = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100)) !== '') { $where[] = 'e.email ILIKE ?'; $args[] = '%' . addcslashes($s, '%_\\') . '%'; }
+        $from = 'FROM api_emails e JOIN api_jobs j ON j.id = e.job_id WHERE ' . implode(' AND ', $where);
+        $cols = 'e.id, e.email, j.kind, j.source_name AS list, j.status AS job, e.result, e.status, e.sub_status, e.confidence, COALESCE(e.checked_at, j.created_at) AS at';
+        if (($_GET['format'] ?? '') === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="saralmailer-history.csv"');
+            $fh = fopen('php://output', 'w');
+            fputcsv($fh, ['email', 'result', 'status', 'detail', 'confidence', 'checked_in', 'list', 'checked_at'], ',', '"', '\\');
+            $rows = q("SELECT $cols $from ORDER BY e.id DESC LIMIT 100000", $args);
+            // a cell a spreadsheet would run as a formula is written as text
+            $safe = fn($v) => preg_match('/^[=+\-@\t\r]/', (string)$v) ? "'" . $v : $v;
+            while ($x = $rows->fetch()) fputcsv($fh, array_map($safe, [$x['email'], $x['result'], $x['status'], $x['sub_status'], $x['confidence'], $x['kind'], $x['kind'] === 'bulk' ? $x['list'] : '', $x['at']]), ',', '"', '\\');
+            exit;
+        }
+        $per = 25;
+        $total = (int)val("SELECT COUNT(*) $from", $args);
+        $page = max(1, min((int)($_GET['page'] ?? 1), max(1, (int)ceil($total / $per))));
+        $rows = q("SELECT $cols $from ORDER BY e.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $args)->fetchAll();
+        $sum = one("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE e.result = 'valid') AS valid, COUNT(*) FILTER (WHERE e.result = 'invalid') AS invalid,
+                           COUNT(*) FILTER (WHERE j.kind = 'single') AS single, COUNT(*) FILTER (WHERE j.kind = 'bulk') AS bulk
+                      FROM api_emails e JOIN api_jobs j ON j.id = e.job_id WHERE e.client_id = ?", [(int)$me['client_id']]);
+        out(['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $per, 'summary' => array_map('intval', $sum)]);
     }
 
     // ── checks: passed on to the validation API with this user's key ──
